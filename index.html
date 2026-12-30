@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <title>ゲーム置き場</title>
+  <meta name="description" content="スマホのブラウザで、そのまま遊べる自作ゲームの一覧。要望・不具合・感想もここから送れます。">
+  <meta property="og:title" content="ゲーム置き場">
+  <meta property="og:description" content="スマホのブラウザで、そのまま遊べる自作ゲームの一覧。要望・不具合・感想もここから送れます。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e5341f'/%3E%3Cpath d='M12 8v16l13-8z' fill='%23fff'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --ink: #17141a;
+      --dim: #5b5560;
+      --line: #17141a;
+      --act: #e5341f;
+      --field: #f4f1ec
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 500 16px/1.6 "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+      overflow-x: clip
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0
+    }
+
+    h1,
+    h2 {
+      font-weight: 900;
+      line-height: 1.15
+    }
+
+    h1 {
+      font-size: clamp(34px, 9vw, 52px)
+    }
+
+    h2 {
+      font-size: clamp(28px, 7vw, 40px)
+    }
+
+    .w {
+      max-width: 1000px;
+      margin: auto;
+      padding-inline: max(18px, 4vw)
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit
+    }
+
+    button,
+    .b {
+      min-height: 48px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--bg);
+      padding: 8px 20px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-decoration: none;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    :focus-visible {
+      outline: 3px solid #1e6bff;
+      outline-offset: 3px
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important
+      }
+
+      html {
+        scroll-behavior: auto
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <style>
+    header .w {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      align-items: end;
+      justify-content: space-between;
+      padding-block: clamp(24px, 5vw, 44px) 18px
+    }
+
+    .fl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .fl button {
+      padding: 6px 16px
+    }
+
+    .fl button[aria-pressed=true] {
+      background: var(--ink);
+      color: var(--bg)
+    }
+  </style>
+  <header>
+    <div class="w">
+      <div>
+        <h1>ゲーム置き場</h1>
+        <p>スマホのブラウザで、そのまま遊べます。</p>
+      </div>
+      <div class="fl" id="fl"><button data-f="" aria-pressed="true">ぜんぶ</button><button data-f="solo"
+          aria-pressed="false">ひとりで</button><button data-f="multi" aria-pressed="false">みんなで</button></div>
+    </div>
+  </header>
+
+  <style>
+    #list article {
+      background: var(--c);
+      color: var(--t);
+      overflow: hidden
+    }
+
+    #list .w {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(132px, 36vw, 300px);
+      gap: 12px;
+      align-items: center;
+      min-height: clamp(218px, 34vw, 300px);
+      padding-block: 22px
+    }
+
+    #list h2 {
+      font-family: var(--f);
+      font-weight: var(--fw, 400);
+      font-size: clamp(30px, 8.4vw, 54px);
+      word-break: keep-all;
+      overflow-wrap: anywhere
+    }
+
+    #list p {
+      margin-top: 8px;
+      max-width: 30em
+    }
+
+    #list .m {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 6px
+    }
+
+    #list svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      transform: scale(1.12)
+    }
+
+    .go {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px
+    }
+
+    .go .b,
+    .go button {
+      border-color: var(--t);
+      background: none;
+      padding: 8px 18px
+    }
+
+    .go .b.p {
+      background: var(--t);
+      color: var(--c)
+    }
+
+    .go .n {
+      font-weight: 700;
+      align-self: center
+    }
+  </style>
+  <main id="list"></main>
+
+  <style>
+    #req {
+      background: var(--field);
+      padding-block: clamp(36px, 7vw, 72px)
+    }
+
+    #req form {
+      display: grid;
+      gap: 18px;
+      margin-top: 20px;
+      max-width: 640px
+    }
+
+    #req label,
+    legend {
+      font-weight: 700
+    }
+
+    #req input[type=text],
+    #req textarea,
+    #req select {
+      width: 100%;
+      margin-top: 6px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 11px 13px;
+      min-height: 50px
+    }
+
+    #req textarea {
+      min-height: 140px;
+      resize: vertical
+    }
+
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0
+    }
+
+    .k {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px
+    }
+
+    .k label {
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: var(--bg);
+      text-align: center;
+      padding: 11px 4px;
+      cursor: pointer
+    }
+
+    .k input {
+      position: absolute;
+      opacity: 0
+    }
+
+    .k label:has(:checked) {
+      background: var(--ink);
+      color: var(--bg)
+    }
+
+    .k label:has(:focus-visible) {
+      outline: 3px solid #1e6bff;
+      outline-offset: 3px
+    }
+
+    .chk {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      font-weight: 500 !important
+    }
+
+    .chk input {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      accent-color: var(--ink)
+    }
+
+    .act {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px
+    }
+
+    #send {
+      background: var(--act);
+      border-color: var(--act);
+      color: #fff
+    }
+
+    #msg {
+      font-weight: 700;
+      min-height: 1.6em
+    }
+
+    .s {
+      font-size: 14px;
+      color: var(--dim)
+    }
+  </style>
+  <section id="req">
+    <div class="w">
+      <h2>要望・不具合・感想</h2>
+      <p style="margin-top:8px">「ここが難しい」「こんな機能がほしい」など、ひとことでも助かります。</p>
+      <form id="f">
+        <div><label for="game">どのゲーム？</label><select id="game"></select></div>
+        <fieldset>
+          <legend>内容</legend>
+          <div class="k"><label><input type="radio" name="kind" id="k1" value="要望" checked>要望</label><label><input
+                type="radio" name="kind" id="k2" value="不具合">不具合</label><label><input type="radio" name="kind" id="k3"
+                value="感想">感想</label></div>
+        </fieldset>
+        <div><label for="body">本文</label><textarea id="body" maxlength="1500" required
+            placeholder="例：3部屋目のあと、画面が真っ暗になった"></textarea></div>
+        <label class="chk" id="dv" hidden><input type="checkbox" id="dev"
+            checked><span>端末とブラウザの種類も送る（原因を調べやすくなります）<br><span class="s" id="ua"></span></span></label>
+        <div><label for="who">名前（書かなくてもよい）</label><input type="text" id="who" maxlength="30" autocomplete="nickname">
+        </div>
+        <div class="act"><button id="send">送る</button><a class="b" id="open" target="_blank" rel="noopener"
+            hidden>フォームを開いて送る</a><button type="button" id="copy">コピーしてLINEで送る</button></div>
+        <p id="msg" role="status"></p><textarea id="out" readonly hidden aria-label="コピー用の文章"></textarea>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    /* ============ ここだけ書きかえれば、ゲームの追加と公開先の変更ができます ============
+       url … './フォルダ名/' なら、このファイルの隣のフォルダにある index.html を開きます。まだ置いていないフォルダは、自動で「準備中」になります。
+             https:// から始まるURLは、そのまま別のタブで開きます。空 '' なら「準備中」です。
+       id … 英数字。「このページのURL#id」へリンクすると、そのゲームを選んだ状態で要望欄が開きます。
+       mode … solo=ひとりで multi=みんなで（両方なら 'solo multi'）  c=背景色 t=文字色 f=題字の書体 */
+    const GAMES = [
+      { id: 'utsuro', n: '災禍の洞窟', m: '1人・ダンジョンRPG', mode: 'solo', url: 'https://claude.ai/artifact/KF3otDph2jH4RBcjW1wsj6', d: '扉を選び、技と装備を組み合わせて地の底へ。友達から合言葉をもらうと、最深部で何かが起きる。', c: '#0b0a0c', t: '#f3ead6', f: '"DotGothic16",monospace' },
+      { id: 'haiki', n: '廃機闘技場', m: 'マシン組み立て・自動バトル／設計コードで対戦', mode: 'solo multi', url: 'https://claude.ai/artifact/22z8KhgTwW7n7jtxfo8xJK', d: '12×12マスに部品を並べて、魔導機を組む。重心と魔力の配分を詰めて、敵の核を砕く。', c: '#4a5359', t: '#f3efe4', f: '"DotGothic16",monospace' },
+      { id: 'yofukashi', n: 'よふかしチャイム', m: '1人・リズムRPG', mode: 'solo', url: 'https://claude.ai/artifact/EQpoWpfR48s85CL9BxwEtx', d: '2004年の夏、友だちのリカが消えた。町を歩いて謎を追い、都市伝説の怪異と組んで、リズムで戦う。', c: '#c4281c', t: '#fff6e8', f: '"DotGothic16",monospace' },
+      { id: 'kaito', n: '怪盗大戦', m: '2対2・読み合い／1人でも', mode: 'solo multi', url: './kaito/', d: '通話しながら遊ぶ潜入対決。ハッカーの指示で怪盗が忍びこみ、敵はその行き先を読んで網を張る。', c: '#f8f2e6', t: '#1a0d14', f: '"Dela Gothic One",sans-serif' },
+      { id: 'astering', n: 'アステリング', m: '陣取りカード対戦／1人でも', mode: 'solo multi', url: './astering/', d: 'デッキと土地を持ち込み、サイコロで環状都市をめぐって土地を取り合う。カードはガチャで集める。', c: '#0f4a4c', t: '#fff3cf', f: '"Zen Kaku Gothic New",sans-serif', w: 900 },
+      { id: 'okunote', n: '奥の手', m: '2〜5人・カード対戦／1人でも', mode: 'solo multi', url: './okunote/', d: '火・水・樹の三すくみで、場に勝つ札を出しつづける。返せなくなった人から脱落し、最後の1人が勝つ。', c: '#1d50d8', t: '#ffffff', f: '"Zen Kaku Gothic New",sans-serif', w: 900 },
+      { id: 'tokoharu', n: 'とこはる', m: '2〜5人・協力サバイバル', mode: 'multi', url: './tokoharu/', d: '冬のない土地をめざす、小さな部族の旅。倒れても、次に生まれる子どもとして戻ってくる。', c: '#bfe3f5', t: '#14314a', f: '"Zen Kaku Gothic New",sans-serif', w: 900 }
+    ];
+    /* form-setup.gs を実行すると出る1行を、下の FORM と置きかえます。null の間は「送る」を出さず、コピーだけになります */
+    const FORM = { "id": "1FAIpQLSf_xZqnygcaKl97i9w77kjhOjQ54Wj1zki29Bvlbw7o55M11A", "game": "entry.1190004209", "kind": "entry.1831915670", "body": "entry.1126588194", "name": "entry.680764426" };
+  </script>
+  <script>
+    {
+      const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+      const ART = {
+        utsuro: `<circle cx="100" cy="100" r="74" fill="none" stroke="#f3ead6" stroke-width="2" opacity=".35"/><path d="M36 63a74 74 0 0 1 112-19 84 84 0 0 0-112 19z" fill="#fff"/><circle cx="100" cy="100" r="68" fill="#120d12"/><path d="M42 104Q88 58 158 96 108 136 42 104z" fill="#4a0d14"/><circle cx="100" cy="98" r="19" fill="#e5341f"/><circle cx="100" cy="98" r="11" fill="#ffb27a"/><ellipse cx="100" cy="98" rx="3" ry="19" fill="#0b0a0c"/>${rep(16, i => `<rect x="${100 + Math.cos(i * 2.4) * (84 + i % 4 * 7)}" y="${100 + Math.sin(i * 2.4) * (84 + i % 4 * 7)}" width="${2 + i % 2 * 2}" height="${2 + i % 2 * 2}" fill="#cdbfae"/>`)}`,
+        yofukashi: `<circle cx="104" cy="96" r="78" fill="#07090d"/><circle cx="104" cy="96" r="66" fill="#f3e8d4"/>${rep(12, i => `<path d="M104 ${i % 3 ? 38 : 36}v${i % 3 ? 8 : 14}" stroke="#07090d" stroke-width="${i % 3 ? 3 : 6}" transform="rotate(${i * 30} 104 96)"/>`)}<path d="M104 100V50" stroke="#07090d" stroke-width="8"/><path d="M104 100V66" stroke="#c4281c" stroke-width="12"/><circle cx="104" cy="96" r="8" fill="#07090d"/><path d="M20 200v-34l26-20v-14h10v8l14-10 30 24v-20h34v20l24-14 34 30v30z" fill="#07090d"/><path d="M84 200v-18h10v18zM128 172h8v10h-8zM150 176h8v10h-8zM46 172h9v10h-9z" fill="#ffcf6a"/>`,
+        kaito: `<path d="M40 74 64 18q36-16 74 0l22 56q-60 22-120 0z" fill="#1a0d14"/><path d="M112 12q14 2 26 6l22 56q-14 5-30 8z" fill="#3a2431"/><path d="M14 84q86-34 172 0-20 26-86 26T14 84z" fill="#1a0d14"/><path d="M50 62q50 18 102 0l4 11q-56 19-110 0z" fill="#d9143c"/><path d="M34 112q66 22 132 0 6 40-30 42-24 0-36-20-12 20-36 20-36-2-30-42z" fill="#d9143c"/><path d="M52 126q22-4 34 10-22 14-34-10zM148 126q-22-4-34 10 22 14 34-10z" fill="#fff"/><path d="M74 172q28 18 58-6" stroke="#1a0d14" stroke-width="7" fill="none" stroke-linecap="round"/><path d="m174 128 12 14-12 34-12-34z" fill="#ffd23e"/><path d="m174 128 12 14-12 34z" fill="#d39a1c"/>`,
+        astering: `<ellipse cx="100" cy="112" rx="92" ry="46" fill="#08201f"/><ellipse cx="100" cy="104" rx="92" ry="46" fill="#ffd257"/><ellipse cx="100" cy="104" rx="60" ry="28" fill="#0f4a4c"/>${[[14, '#ff5b3a'], [62, '#8dffd2'], [118, '#e07bff'], [166, '#ff5b3a'], [214, '#8dffd2'], [262, '#fff3cf'], [312, '#e07bff']].map(([a, c]) => { const r = a * Math.PI / 180; return `<ellipse cx="${100 + Math.cos(r) * 76}" cy="${104 + Math.sin(r) * 37}" rx="13" ry="7.5" fill="${c}"/>` }).join('')}<path d="M100 28 136 48v42l-36 20-36-20V48z" fill="#fff3cf"/><path d="m100 70 36-22v42l-36 20z" fill="#d9c48c"/><path d="M100 70 64 48v42l36 20z" fill="#f4dfa4"/><ellipse cx="100" cy="49" rx="8" ry="5" fill="#ff5b3a"/><g fill="#0f4a4c"><ellipse cx="74" cy="66" rx="4" ry="6"/><ellipse cx="90" cy="92" rx="4" ry="6"/><ellipse cx="118" cy="80" rx="4" ry="6"/></g>`,
+        okunote: `<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M136 52q26 14 32 44M126 172q-26 10-52 0M32 96q6-30 32-44"/></g><g fill="#fff"><path d="m174 112-18-13 20-8zM64 164l4 22 18-14zM76 46 54 42l8 20z"/></g><circle cx="100" cy="46" r="36" fill="#e23a22"/><circle cx="154" cy="142" r="36" fill="#0c7a55"/><circle cx="46" cy="142" r="36" fill="#7fc4ff"/><path d="M100 18q22 20 18 38-4 14-18 14T82 56q-2-12 8-18 2 6 6 8 6-10 4-28z" fill="#fff"/><path d="M134 160q-4-36 40-38 0 42-34 38l-8 8z" fill="#fff"/><path d="M136 164l24-26" stroke="#0c7a55" stroke-width="4"/><path d="M46 114q22 26 18 40-4 12-18 12t-18-12q-4-14 18-40z" fill="#fff"/>`,
+        haiki: `<path d="M18 176h164v8H18z" fill="#262c30"/><g fill="#262c30"><path d="M46 128h34v28h14v20H36v-20h10zM120 128h34v28h10v20h-58v-20h14z"/><path d="M8 74h34v44H8z"/></g><g fill="#8d978f"><path d="M50 128h26v24H50zM124 128h26v24h-26zM12 78h26v14H12z"/></g><path d="M44 52h112v80H44z" fill="#262c30"/><path d="M50 58h100v30H50z" fill="#c9c6b8"/><path d="M50 92h100v34H50z" fill="#9c3f38"/><path d="M50 92h22v34H50zM128 92h22v34h-22z" fill="#c8695e"/><path d="M68 20h64v36H68z" fill="#262c30"/><path d="M74 26h52v12H74z" fill="#c9c6b8"/><path d="M82 40h36v10H82z" fill="#ffcf6a"/><path d="M150 60h16V50h32v30h-32V70h-16z" fill="#262c30"/><path d="M166 56h30v10h-30z" fill="#8d978f"/><path d="m100 82 20 20-20 20-20-20z" fill="#262c30"/><path d="m100 89 13 13-13 13-13-13z" fill="#8ff0e4"/><path d="m100 89 13 13h-13z" fill="#fff"/><g fill="#8ff0e4"><path d="M20 40h6v6h-6zM34 24h4v4h-4zM168 26h6v6h-6zM184 100h4v4h-4zM14 134h4v4h-4z"/></g>`,
+        tokoharu: `<circle cx="136" cy="62" r="34" fill="#ffcf4d"/><path d="M0 122 44 70l30 34 34-46 42 52 24-24 34 42v80H0z" fill="#fff"/><path d="m108 58 42 52 24-24 34 42v18l-60-20-40 8z" fill="#dcecf5"/><path d="M0 152q60-26 110-10t98-6v64H0z" fill="#7cc46a"/><path d="M0 172q70-18 120 0t88-4v32H0z" fill="#4f9a55"/>${[[52, 150, '#e5634d'], [78, 142, '#3b6fb0'], [102, 150, '#e8a13c']].map(([x, y, c]) => `<path d="M${x - 10} ${y + 30}q0-24 10-24t10 24z" fill="${c}"/><circle cx="${x}" cy="${y}" r="8" fill="#f3c9a2"/><path d="M${x - 9} ${y}q0-11 9-11t9 11q-9-6-18 0z" fill="#4a2f22"/>`).join('')}${rep(10, i => `<circle cx="${10 + i * 20}" cy="${18 + i * 37 % 50}" r="${2 + i % 2}" fill="#fff"/>`)}`
+      };
+      $('#list').innerHTML = GAMES.map(g => `<article data-m="${g.mode}" style='--c:${g.c};--t:${g.t};--f:${g.f};--fw:${g.w || 400}'><div class="w"><div><p class="m">${esc(g.m)}</p><h2>${esc(g.n).replace(/([ぁ-ん])([ァ-ヶ])/g, '$1<wbr>$2')}</h2><p>${esc(g.d)}</p><div class="go">${g.url ? `<a class="b p" href="${esc(g.url)}" ${/^https?:/.test(g.url) ? 'target="_blank" rel="noopener"' : 'data-local'} aria-label="${esc(g.n)}を遊ぶ">遊ぶ</a>` : '<span class="n">準備中</span>'}<button data-r="${g.id}" aria-label="${esc(g.n)}の要望を送る">要望を送る</button></div></div><svg viewBox="0 0 200 200" aria-hidden="true">${ART[g.id] || `<circle cx="100" cy="100" r="70" fill="${g.t}"/><path d="M82 66v68l54-34z" fill="${g.c}"/>`}</svg></div></article>`).join('');
+      $('#game').innerHTML = GAMES.map(g => `<option value="${g.id}">${esc(g.n)}</option>`).join('') + '<option value="">このページ・新しいゲームの案</option>';
+      /* まだ置いていないフォルダは「準備中」にする */
+      if (/^http/.test(location.protocol)) document.querySelectorAll('[data-local]').forEach(a => fetch(a.href, { method: 'HEAD', cache: 'no-cache' }).then(r => { if (r.status == 404) a.outerHTML = '<span class="n">準備中</span>' }).catch(() => { }));
+      /* 書きかけは、この端末にだけ残す */
+      const KEY = 'hub-draft', val = () => ({ g: $('#game').value, k: $('input[name=kind]:checked').value, b: $('#body').value, w: $('#who').value });
+      const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(val())) } catch (e) { } };
+      try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { $('#game').value = d.g; document.querySelectorAll('[name=kind]').forEach(r => r.checked = r.value == d.k); $('#body').value = d.b || ''; $('#who').value = d.w || '' } } catch (e) { }
+      const U = navigator.userAgent, device = () => `${/iPhone/.test(U) ? 'iPhone' : /iPad/.test(U) ? 'iPad' : /Android/.test(U) ? 'Android' : /Mac/.test(U) ? 'Mac' : /Windows/.test(U) ? 'Windows' : 'その他'} ${(U.match(/(?:OS |Android )([\d_.]+)/) || [])[1]?.replace(/_/g, '.') || ''} / ${/Line\//.test(U) ? 'LINE内ブラウザ' : /Edg/.test(U) ? 'Edge' : /CriOS|Chrome/.test(U) ? 'Chrome' : /Firefox|FxiOS/.test(U) ? 'Firefox' : /Safari/.test(U) ? 'Safari' : '不明'} / 画面 ${innerWidth}×${innerHeight}`;
+      const data = () => { const v = val(); return { game: $('#game').selectedOptions[0].textContent, kind: v.k, body: v.b.trim() + (v.k == '不具合' && $('#dev').checked ? `\n\n[${device()}]` : ''), name: v.w.trim() } };
+      const text = () => { const d = data(); return `【${d.kind}】${d.game}\n${d.body}${d.name ? `\n（${d.name}）` : ''}` };
+      const params = () => { const d = data(), p = new URLSearchParams(); for (const k of ['game', 'kind', 'body', 'name']) p.set(FORM[k], d[k]); return p };
+      const base = FORM && `https://docs.google.com/forms/d/e/${FORM.id}/`;
+      const sync = () => { $('#dv').hidden = val().k != '不具合'; $('#ua').textContent = device(); if (FORM) $('#open').href = base + 'viewform?usp=pp_url&' + params() };
+      const say = (t, bad) => { $('#msg').textContent = t; $('#msg').style.color = bad ? '#b3200f' : '#0b6b3a' };
+      const empty = () => { if ($('#body').value.trim()) return false; say('本文を書いてください。', 1); $('#body').focus(); return true };
+      if (!FORM) $('#send').hidden = true;
+      $('#f').addEventListener('input', () => { keep(); sync(); $('#msg').textContent = ''; $('#open').hidden = true; $('#out').hidden = true });
+      $('#f').addEventListener('submit', async e => {
+        e.preventDefault(); if (!FORM || empty()) return; const b = $('#send'); b.disabled = true; say('送っています…');
+        try { await fetch(base + 'formResponse', { method: 'POST', mode: 'no-cors', body: params() }); $('#body').value = ''; keep(); say('送りました。ありがとうございます！') }
+        catch (_) { sync(); $('#open').hidden = false; say('ここから直接は送れません。「フォームを開いて送る」を押すと、入力ずみのフォームが開きます。', 1) }
+        b.disabled = false
+      });
+      $('#copy').addEventListener('click', async () => { if (empty()) return; const o = $('#out'); o.value = text(); try { await navigator.clipboard.writeText(o.value); say('コピーしました。LINEに貼って送ってください。') } catch (_) { o.hidden = false; o.focus(); o.select(); say('下の文章を選んでコピーし、LINEに貼ってください。', 1) } });
+      const ask = id => { if (!GAMES.some(g => g.id == id)) return; $('#game').value = id; keep(); sync(); $('#req').scrollIntoView() };
+      $('#list').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ask(b.dataset.r); $('#body').focus({ preventScroll: true }) } });
+      $('#fl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#fl button').forEach(x => x.setAttribute('aria-pressed', x == b)); document.querySelectorAll('#list article').forEach(a => a.hidden = !!b.dataset.f && !a.dataset.m.split(' ').includes(b.dataset.f)) });
+      const hash = () => ask(location.hash.slice(1)); addEventListener('hashchange', hash); sync(); hash();
+    }
+  </script>
+</body>
+
+</html>
