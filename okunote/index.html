@@ -34,10 +34,11 @@ dialog h2{font-size:28px;margin-bottom:10px}dialog h3{font-size:17px;margin:18px
 
 <style>
 #home,#lobby{min-height:100%;max-width:520px;margin:auto;padding:24px 22px;display:flex;flex-direction:column;gap:14px}
-#home h1{font-size:clamp(58px,18.5vw,96px);line-height:.95;letter-spacing:-.06em;padding-bottom:10px}#home .row button{padding:8px 6px;white-space:nowrap}#lobby .row button{white-space:nowrap;padding:8px 12px}
+#home h1{font-size:clamp(58px,18.5vw,96px);line-height:.95;letter-spacing:-.06em;padding-bottom:10px}#home .row button{padding:8px 6px;white-space:nowrap}#lobby .row button{white-space:nowrap;padding:8px 6px}
 #home .ld{font-size:18px;font-weight:700;margin:0;line-height:1.5}
 #who{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;background:#0003;border-radius:26px;padding:16px}
 #who img{width:112px;height:112px;box-shadow:0 0 0 4px #fff}#pre{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#pre{gap:5px}#pre button{width:42px;min-height:42px;height:42px;padding:9px}
+#lamp{font-weight:900;background:#b45309;border-radius:99px;padding:2px 12px;font-size:14px}#lamp.on{background:#177a50}#msg{font-weight:700;min-height:1.5em}
 #lobby h2{font-size:40px}#lobby .code{font-size:64px;font-weight:900;letter-spacing:.06em;line-height:1.1}
 #ms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;text-align:center;font-size:14px;font-weight:700;line-height:1.3}#ms img{width:100%;aspect-ratio:1;box-shadow:0 0 0 4px var(--c)}#ms span{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ms .off{opacity:.4}
 #pl{display:flex;flex-wrap:wrap;gap:6px}#pl span{background:#0004;border-radius:99px;padding:4px 6px 4px 14px;font-weight:700;display:flex;align-items:center;gap:4px;font-size:15px}#pl button{min-height:34px;padding:0 10px;font-size:14px}
@@ -47,7 +48,7 @@ dialog h2{font-size:28px;margin-bottom:10px}dialog h3{font-size:17px;margin:18px
 <div id="who"><img id="me0" class="fc" alt="あなたの画像"><div class="st"><input type="text" id="name" maxlength="8" autocomplete="off" aria-label="なまえ" placeholder="なまえ"><label class="bt" for="file">画像を選ぶ<input type="file" id="file" accept="image/*"></label></div><div id="pre" style="grid-column:1/-1;margin:0"></div></div>
 <div id="online" class="st"><button class="go" id="bHost">部屋を作る</button><div class="row"><input type="text" id="code" maxlength="5" aria-label="部屋コード" placeholder="部屋コード" autocapitalize="characters" autocomplete="off"><button id="bJoin">部屋に入る</button></div></div>
 <div class="row"><button id="bSolo">CPUと練習</button><button id="bHelp">遊び方</button><button class="snd">音あり</button></div>
-<div class="note" id="msg" role="status"></div>
+<div class="note" id="msg" role="status"></div><div class="note" id="ver"></div>
 </main>
 <section id="lobby" hidden>
 <h2 id="lh">集合</h2><div id="lcode"></div><div id="ms"></div>
@@ -160,7 +161,7 @@ class Room{
   this.choose(p,b,bc||(cs.includes('slide')&&R()<.3?'slide':null))}
 }
 // ENGINE-END
-const uid=()=>Math.random().toString(36).slice(2,10),VER='ganban2-';
+const uid=()=>Math.random().toString(36).slice(2,10);
 // 保存キーは必ず「ganban:」で始める。同じサイトに置いたほかのゲームの記録に触れないため、clear() は使わない
 const KEY='ganban:',load=(k,s=localStorage)=>s.getItem(KEY+k)??s.getItem('okunote:'+k),keep=(k,v,s=localStorage)=>s.setItem(KEY+k,v);
 const PC=['#d9331d','#1d50d8','#0b7a53','#b45309','#b0246e','#0b7285','#5b3cc4','#5c6416'],dark='#1d1a21';
@@ -238,48 +239,63 @@ class Host{
  end(){clearInterval(this.loop);clearInterval(this.ping);this.peer?.destroy()}
 }
 // ===== 通信（PeerJS。部屋主の端末が進行役） =====
+// 版が違っても部屋までは届くように、受付名には版を入れない。版は最初のあいさつで確かめる
+const VN='3',ROOM='ganban-room-',WAIT=90000;
 let host=null,client=null,V=null;
 const info=s=>$('msg').textContent=s,myName=()=>$('name').value.trim()||'名無し';
 const inClaude=!!window.claude||/claude/.test(location.hostname);
 const lib=()=>window.Peer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();ng()};document.head.append(s)});
 const parse=d=>{try{return JSON.parse(d)}catch{return null}};
-async function openRoom(tries=0){
- info('部屋を作っています…');$('bHost').disabled=true;
+const saveRoom=()=>{try{if(host?.code)keep('room',JSON.stringify({code:host.code,pen:host.R.pen,t:Date.now()}),sessionStorage)}catch{}},dropRoom=()=>{try{sessionStorage.removeItem(KEY+'room')}catch{}};
+let wl=null;const awake=async()=>{try{if(host?.code&&!document.hidden)wl=await navigator.wakeLock?.request('screen')}catch{}};
+async function openRoom(back=null){
+ client?.stop();info(back?'部屋を開き直しています…':'部屋を作っています…');$('bHost').disabled=true;
  try{await lib()}catch{info('通信の部品を読みこめませんでした。電波を確かめて、もう一度押してください。');$('bHost').disabled=false;return}
- const code=Array.from({length:5},()=>pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join(''),peer=new Peer(VER+code,window.PEER_OPTS||{});let up=false;
- peer.on('open',()=>{if(up)return;up=true;$('bHost').disabled=false;info('');host=new Host(code);host.peer=peer;host.push();
-  host.ping=setInterval(()=>{for(const p of host.ps){if(p.conn&&p.on&&Date.now()-(p.conn.seen||0)>12000){try{p.conn.close()}catch{}host.bye(p.conn)}}},3000)});
- peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},1500)});
- peer.on('error',e=>{if(up)return;peer.destroy();if(e.type==='unavailable-id'&&tries<3)return openRoom(tries+1);$('bHost').disabled=false;info('部屋を作れませんでした。少し待ってもう一度押してください。')});
- peer.on('connection',c=>{c.seen=Date.now();
-  c.on('data',d=>{c.seen=Date.now();const m=parse(d);if(!m||!host)return;if(m.t==='hello')host.hello(c,m);else if(m.t==='ping')c.send('{"ph":"pong"}');else if(c.p)host.from(c.p,m)});
-  c.on('close',()=>host?.bye(c))});
+ let code=back?.code,n=0,my=null;const gen=()=>Array.from({length:5},()=>pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('');
+ const make=()=>{const c=code||gen(),peer=new Peer(ROOM+c,window.PEER_OPTS||{});if(my)my.peer=peer;
+  peer.on('open',()=>{if(my)return;code=c;$('bHost').disabled=false;info('');my=host=new Host(c);my.peer=peer;if(back?.pen)my.R.pen.push(...back.pen.slice(0,12));my.push();saveRoom();awake();
+   // 受付が切れていたら、同じコードのままつなぎ直す
+   my.revive=()=>{if(host!==my)return;const p=my.peer;if(p.destroyed)make();else if(p.disconnected)try{p.reconnect()}catch{}};
+   my.ping=setInterval(()=>{for(const p of my.ps)if(p.conn&&p.on&&Date.now()-(p.conn.seen||0)>12000){try{p.conn.close()}catch{}my.bye(p.conn)}my.revive();saveRoom();lamp()},2500)});
+  peer.on('error',e=>{if(my)return;peer.destroy();if(e.type==='unavailable-id'&&++n<(back?30:4)){setTimeout(make,back?2500:50);return}$('bHost').disabled=false;dropRoom();info(back?'前の部屋を開き直せませんでした。新しく作ってください。':'部屋を作れませんでした。少し待ってもう一度押してください。')});
+  peer.on('connection',c=>{c.seen=Date.now();
+   c.on('data',d=>{c.seen=Date.now();const m=parse(d);if(!m||host!==my||!my)return;if(m.t==='hello'){if(m.v!==VN){c.send(JSON.stringify({ph:'no',s:'ゲームの版が違います。部屋主が送ったリンクを、もう一度開いてください。'}));return}my.hello(c,m)}else if(m.t==='ping')c.send('{"ph":"pong"}');else if(c.p)my.from(c.p,m)});
+   c.on('close',()=>my?.bye(c))})};
+ make();
 }
+const lamp=()=>{const e=$('lamp');if(!e||!host?.peer)return;const ok=host.peer.open&&!host.peer.disconnected;e.textContent=ok?'受付中':'受付をつなぎ直しています…';e.className=ok?'on':''};
+// 別のアプリから戻ったとき、切れかけの受付を張り直す
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}
+ if(host?.code){awake();const p=host.peer;if(Date.now()-hid>2500&&!p.destroyed&&!p.disconnected)p.disconnect();lamp();setTimeout(()=>host?.revive?.(),300)}
+ if(client&&Date.now()-client.ok>4000)client.link()});
+addEventListener('online',()=>{host?.revive?.();client?.link()});
 async function join(raw){
  const code=raw.trim().toUpperCase();if(code.length!==5){info('部屋コードは5文字です。');return}
- info('部屋に入っています…');$('bJoin').disabled=true;
+ info('部屋を探しています…');$('bJoin').disabled=true;
  try{await lib()}catch{info('通信の部品を読みこめませんでした。電波を確かめて、もう一度押してください。');$('bJoin').disabled=false;return}
  $('bJoin').disabled=false;client?.stop();
  let id;try{id=load('id',sessionStorage)||uid();keep('id',id,sessionStorage)}catch{id=uid()}
- const me=client={tries:0,last:Date.now(),stop(){clearInterval(me.timer);me.peer?.destroy();if(client===me)client=null}};
- const link=()=>{me.tries++;me.last=Date.now();me.peer?.destroy();const p=me.peer=new Peer(undefined,window.PEER_OPTS||{});
-  p.on('open',()=>{if(me.peer!==p)return;const c=me.conn=p.connect(VER+code,{reliable:true});
-   c.on('open',()=>c.send(JSON.stringify({t:'hello',id,name:myName(),face:myFace})));
-   c.on('data',d=>{if(client!==me||me.peer!==p)return;me.last=Date.now();me.tries=0;const m=parse(d);if(!m)return;if(m.ph==='no'){me.stop();home();info(m.s)}else if(m.ph!=='pong')recv(m)})});
-  p.on('error',e=>{if(client===me&&me.peer===p&&e.type==='peer-unavailable'&&!V){me.stop();info('その部屋は見つかりません。コードを確かめてください。')}})};
- link();me.timer=setInterval(()=>{if(me.conn?.open)me.conn.send('{"t":"ping"}');
-  if(Date.now()-me.last>9000){if(me.tries>=4){me.stop();V=null;home();info('接続できませんでした。部屋主の画面が開いているか確かめるか、Wi-Fiとモバイル通信を切り替えてください。')}else link()}},2500);
+ const me=client={ok:Date.now(),at:0,why:'',stop(){clearInterval(me.timer);me.peer?.destroy();if(client===me)client=null}};
+ const link=me.link=()=>{if(client!==me)return;me.at=Date.now();me.why=me.why||'net';me.peer?.destroy();const p=me.peer=new Peer(undefined,window.PEER_OPTS||{});
+  p.on('open',()=>{if(me.peer!==p)return;setTimeout(()=>{if(me.peer===p&&!me.conn?.open)me.why='p2p'},13000);const c=me.conn=p.connect(ROOM+code,{reliable:true});
+   c.on('open',()=>c.send(JSON.stringify({t:'hello',v:VN,id,name:myName(),face:myFace})));
+   c.on('data',d=>{if(client!==me||me.peer!==p)return;me.ok=Date.now();const m=parse(d);if(!m)return;if(m.ph==='no'){me.stop();V=null;home();info(m.s)}else if(m.ph!=='pong')recv(m)})});
+  // 部屋主がLINEなどを開いている間は見つからないので、しばらく探し続ける
+  p.on('error',e=>{if(client!==me||me.peer!==p)return;if(e.type==='peer-unavailable'){me.why='none';if(!V)info('部屋主の画面が開くのを待っています…');setTimeout(()=>{if(me.peer===p)link()},2500)}else if(me.why!=='none')me.why='net'})};
+ link();me.timer=setInterval(()=>{if(me.conn?.open)me.conn.send('{"t":"ping"}');const n=Date.now();
+  if(n-me.ok>WAIT){const w=me.why;me.stop();V=null;home();info({none:'部屋が見つかりません。コードが合っているか、部屋主がゲームの画面を開いているか確かめてください。',p2p:'部屋は見つかりましたが、端末どうしが直接つながりません。全員が同じWi-Fiに入って試してください。'}[w]||'通信できませんでした。電波を確かめて、もう一度試してください。')}
+  else if(n-me.ok>9000&&n-me.at>16000){if(!V&&me.why==='p2p')info('部屋は見つかりました。端末どうしをつないでいます…');link()}},2500);
 }
 const say=m=>{if(host)host.from(host.ps[0],m);else if(client?.conn?.open)client.conn.send(JSON.stringify(m))};
 let cur='home',evN=0,rN=-1,until=0,boxK='',resK='',sA=null,sC=null,kN=-1,walls=[];
 const show=n=>{cur=n;for(const i of['home','lobby','play'])$(i).hidden=i!==n;if(n!=='play')$('sl').innerHTML='';scrollTo(0,0)};
 const put=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h;return true}};
 function home(){Sky.set(dark);show('home')}
-function leave(){host?.end();host=null;client?.stop();V=null;rN=-1;if($('act').open)$('act').close();home();info('')}
+function leave(){dropRoom();host?.end();host=null;client?.stop();V=null;rN=-1;if($('act').open)$('act').close();home();info('')}
 function recv(m){if(m.ph==='face'){setFace(m.id,m.f);if(V?.ph==='lobby')$('ms')._h='',lobby();return}
  V=m;until=performance.now()+m.left*1000;if(m.ph==='lobby'){if(cur!=='lobby'){show('lobby');Sky.set(dark)}lobby();return}if(cur!=='play')show('play');play()}
-function lobby(){const m=V,web=location.protocol.startsWith('http'),url=location.href.split('#')[0]+'#'+m.code;$('lh').textContent=m.code?'集合':'練習';$('bGo').hidden=!m.host;$('lw').hidden=m.host;$('bGo').disabled=m.m.length<2;$('bGo').textContent=m.m.length<2?'2人以上で始められる':'ルーレットを始める';
- if(put($('lcode'),m.code?`<div>部屋コード</div><div class="code">${esc(m.code)}</div><div class="row"><button id="bCopy">${web?'リンクをコピー':'コードをコピー'}</button>${web?`<a class="bt go" style="text-decoration:none" href="https://line.me/R/share?text=${encodeURIComponent('岩盤ルーレットで罰ゲームを決めよう '+url)}" target="_blank" rel="noopener">LINEで送る</a>`:''}</div>`:'')&&m.code)$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(web?url:m.code);$('bCopy').textContent='コピーしました'}catch{$('bCopy').textContent='コピーできません'}};
+function lobby(){const m=V,web=location.protocol.startsWith('http'),url=location.href.split(/[?#]/)[0]+'?v='+VN+'#'+m.code;$('lh').textContent=m.code?'集合':'練習';$('bGo').hidden=!m.host;$('lw').hidden=m.host;$('bGo').disabled=m.m.length<2;$('bGo').textContent=m.m.length<2?'2人以上で始められる':'ルーレットを始める';
+ if(put($('lcode'),m.code?`<div>部屋コード${m.host?'　<span id="lamp" class="on">受付中</span>':''}</div><div class="code">${esc(m.code)}</div>${m.host?'<p class="note">リンクを送ったら、この画面に戻って待ってください。別のアプリを開いている間は、友達が入れないことがあります。</p>':''}<div class="row"><button id="bCopy">${web?'リンクをコピー':'コードをコピー'}</button>${web?`<a class="bt go" style="text-decoration:none" href="https://line.me/R/share?text=${encodeURIComponent('岩盤ルーレットで罰ゲームを決めよう '+url)}" target="_blank" rel="noopener">LINEで送る</a>`:''}</div>`:'')&&m.code)$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(web?url:m.code);$('bCopy').textContent='コピーしました'}catch{$('bCopy').textContent='コピーできません'}};
  put($('ms'),m.m.map(p=>`<div class="${p.on?'':'off'}" style="--c:${PC[p.ci]}">${img(p.id)}<span>${esc(p.name)}</span>${p.hits?`罰 ${p.hits}回`:''}</div>`).join(''));
  put($('pl'),m.pen.map((s,i)=>`<span>${esc(s)}${m.host?`<button data-i="${i}" aria-label="${esc(s)}を消す">消す</button>`:'　'}</span>`).join('')||'<p class="note">毎回この中から1つ選ばれる。なくても遊べる。</p>')}
 $('pl').onclick=e=>{const b=e.target.closest('button');if(b)say({t:'del',i:+b.dataset.i})};
@@ -357,9 +373,12 @@ $('pre').onclick=e=>{const b=e.target.closest('button');if(b)useFace(faceOf(PRE[
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{useFace(await readPhoto(f),1);info('')}catch{info('この画像は読みこめませんでした。別の画像を選んでください。')}};
 {let f=null;try{f=load('face');$('name').value=load('name')||localStorage.getItem('oku-name')||''}catch{}const i=Math.random()*PRE.length|0;useFace(okFace(f)?f:faceOf(PRE[i],PC[i]))}
 $('name').onchange=()=>{try{keep('name',$('name').value)}catch{}};
-$('bSolo').onclick=()=>{host?.end();host=new Host('');host.push()};$('bHost').onclick=()=>openRoom();$('bJoin').onclick=()=>join($('code').value);
+$('bSolo').onclick=()=>{client?.stop();host?.end();host=new Host('');host.push()};$('bHost').onclick=()=>openRoom();$('bJoin').onclick=()=>join($('code').value);
 home();
-if(inClaude){$('online').hidden=true;$('bSolo').classList.add('go');info('このページではCPUとの練習だけできます。友達と遊ぶには、ファイルをGitHub Pagesなどに置いてください。')}
+$('ver').textContent='版 '+VN;
+let old=null;try{old=JSON.parse(sessionStorage.getItem(KEY+'room'))}catch{}
+if(!inClaude&&old?.code&&Date.now()-old.t<36e5)openRoom(old);
+else if(inClaude){$('online').hidden=true;$('bSolo').classList.add('go');info('このページではCPUとの練習だけできます。友達と遊ぶには、ファイルをGitHub Pagesなどに置いてください。')}
 else if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){$('code').value=location.hash.slice(1).toUpperCase();$('bJoin').classList.add('go');$('bHost').classList.remove('go');info('招待されています。画像と名前を決めて「部屋に入る」を押してください。')}
 }
 </script>
