@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>廃機闘技場</title>
+<meta name="claude:search" content="12×12マスの設計台で魔導機を組み、物理演算の自動戦闘で敵の魔核を砕く、大人向けのドット絵マシン構築ゲーム。装甲をなぞって塗り、砲、ドリル、歩脚、主砲など27種の部品を置き、重心、魔力配分、作動条件、炎・氷・雷の刻印を詰める。操縦席と車輪だけの状態から始め、勝って得た歯車のガチャで部品と操縦者を増やす。全8戦と設計コード対戦、戦況で変わる高速の曲。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+/* 冬の詰所：灰色の紙と鉄、煉瓦色の印。ドット文字、角ばった枠 */
+:root{--bg:#2a2f33;--ink:#dedbd0;--deep:#15181b;--sub:#a3a69f;--line:#4d5459;--red:#d9786a;--brick:#9c3f38;--gold:#8d8a7e;--pap:#363c41;--min:"DotGothic16","Hiragino Kaku Gothic ProN",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:500 14px/1.5 var(--min);overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.38;cursor:default}
+[hidden]{display:none!important}
+.btn{border:2px solid var(--gold);border-radius:0;padding:0 12px;background:var(--pap)}
+.btn:active:not(:disabled){background:#454c51}
+.go{background:var(--brick);border-color:#c8695e;color:#f3efe4;font:400 20px/1 var(--min)}
+.go:active:not(:disabled){background:#b8534a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#app{max-width:520px;min-height:100%;margin:auto;display:flex;flex-direction:column;gap:7px;padding:6px 12px 10px}
+header{display:flex;align-items:center;gap:6px}
+h1{font:400 19px/1.05 var(--min);margin:0;flex:1}
+#tabs{display:grid;grid-template-columns:repeat(8,1fr) 1.45fr;border:2px solid var(--gold);border-radius:0;overflow:hidden}
+#tabs button{line-height:1.15;border-right:1px solid var(--line);font-weight:700}
+#tabs button:last-child{border:0}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#tabs small{display:flex;justify-content:center;gap:3px;height:6px;margin-top:3px}
+#tabs i{width:6px;height:6px;border:1px solid currentColor;transform:rotate(45deg)}#tabs i.y{background:#9cc4bf;border-color:#9cc4bf}
+#tabs [aria-pressed=true] i.y{background:var(--deep);border-color:var(--deep)}
+#foe{position:relative;overflow:hidden;border-radius:0;border:2px solid var(--gold);height:112px;flex:none;color:#fff}
+#foeC{position:absolute;inset:0;width:100%;height:100%}
+#foeT{position:absolute;left:0;top:0;bottom:0;width:58%;padding:8px 10px;background:linear-gradient(90deg,#15181bec 62%,#15181b00);font-size:13px;line-height:1.45}
+#foeT b{font:400 19px/1.2 var(--min);display:block}
+#foeT p{margin:1px 0 0;line-height:1.35}#foeP{position:absolute;right:6px;top:4px;width:54px;height:54px;image-rendering:pixelated}
+#goals{position:absolute;right:0;bottom:0;margin:0;background:#15181be0;border-radius:0 0 0 0;padding:2px 8px;font-size:13px}
+</style>
+<main id="app">
+<header><h1>廃機闘技場</h1><button id="snd" class="btn">曲と音</button></header>
+<nav id="tabs" aria-label="対戦相手"></nav>
+<section id="foe"><canvas id="foeC"></canvas><div id="foeT"></div><canvas id="foeP"></canvas><p id="goals"></p></section>
+
+<style>
+#vs{display:grid;gap:6px}#vs div{display:flex;gap:6px}
+#vs textarea{flex:1;font:400 16px/1.3 inherit;font-family:inherit;height:44px;resize:none;border:2px solid var(--gold);padding:8px;background:var(--deep);color:var(--ink);-webkit-user-select:text;user-select:text}#vs p{margin:0;font-size:13px}
+#hg{position:relative;flex:1;min-height:190px;border:2px solid var(--gold);overflow:hidden}#hgC{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#build{position:absolute;right:8px;top:8px;padding:0 16px;background:var(--ink);color:var(--deep);border-color:var(--ink);font-size:17px}
+#ggo{position:absolute;right:8px;bottom:8px}#ggo.on{background:var(--brick);border-color:#c8695e}
+#who{position:absolute;left:8px;top:8px;width:78px;border:2px solid var(--gold);background:linear-gradient(#59626a,#3a4147);font-size:13px;line-height:1.3}#who canvas{width:74px;height:74px;image-rendering:pixelated;display:block}#who span{display:block;background:var(--deep);padding:2px 0 3px;text-align:center;letter-spacing:-.5px}.pc canvas{image-rendering:pixelated}
+#hint{margin:0;min-height:20px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sel2{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;font-size:13px}.seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--gold)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#bot{display:grid;grid-template-columns:142px 1fr;gap:10px;align-items:center}
+.m{display:grid;grid-template-columns:42px 1fr 48px;gap:5px;align-items:center;font-size:13px;line-height:1.5}.m u{height:7px;background:#15181b;display:block;position:relative;overflow:hidden}.m u i{position:absolute;inset:0 auto 0 0;background:#9cc4bf}.m.x{color:var(--red)}.m.x i{background:var(--red)!important}.m span{text-align:right}
+#fight{min-height:52px}
+</style>
+<section id="vs" hidden>
+<div><button id="copy" class="btn" style="flex:1">自分の設計コードをコピー</button><button id="mine" class="btn">同型と戦う</button></div>
+<div><textarea id="code" aria-label="相手の設計コード" placeholder="相手のコードを貼り付け"></textarea></div>
+<p id="codeMsg"></p>
+</section>
+<section id="hg"><canvas id="hgC"></canvas><button id="who" aria-label="操縦者を選ぶ"><canvas id="whoC"></canvas><span id="whoT"></span></button><button id="build" class="btn">組み立てる</button><button id="ggo" class="btn"><span id="gear"></span></button></section>
+<p id="hint">機体を選び、組み、送り出す。戦闘は自動で進む</p>
+<section id="sel2">機体<div id="slots" class="seg" aria-label="機体"></div>間合い<div id="ran" class="seg" aria-label="間合い"></div></section>
+<section id="bot"><div id="meters"></div><button id="fight" class="btn go">送り出す</button></section>
+</main>
+
+<style>
+#ed{position:fixed;inset:0;z-index:11;background:var(--bg);overflow:auto}#edw{max-width:520px;margin:auto;padding:6px 10px 10px;display:grid;gap:6px}
+#edt{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+#board{display:block;width:min(100%,calc(100dvh - 326px));min-width:264px;aspect-ratio:1;margin:0 auto;border:2px solid var(--gold);touch-action:none;box-sizing:content-box;max-width:calc(100% - 4px);cursor:crosshair}#board:focus-visible{outline:2px solid var(--ink)}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#tools button{padding:0}#tools button[aria-pressed=true]{background:var(--brick);border-color:#c8695e}
+#desc{margin:0;min-height:20px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--gold);margin-bottom:5px}#cats button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#pal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}#pal button{height:58px;background:#454d54;border:2px solid var(--line);position:relative;line-height:1}#pal button[aria-pressed=true]{border-color:var(--ink);background:#5c666e}#pal canvas{width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto -3px}#pal span{font-size:13px;white-space:nowrap}#pal i{position:absolute;right:3px;top:2px;font-size:13px;font-style:normal}#pal b{position:absolute;left:3px;top:2px;font-size:13px;font-weight:400;color:#9cc4bf}#pal b.n{color:var(--red)}
+#desk{min-height:171px}#insp{display:grid;gap:6px}#insp div{display:grid;border:2px solid var(--gold);grid-template-columns:repeat(6,1fr)}#insp #runes{grid-template-columns:repeat(4,1fr)}#insp div button{border-right:1px solid var(--line);font-size:13px;background:var(--pap)}#insp div button[aria-pressed=true]{background:var(--ink);color:var(--deep)}#runes button::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;background:var(--e);border:1px solid var(--deep)}#insp footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+</style>
+<section id="ed" hidden aria-label="設計台"><div id="edw">
+<div id="edt"><div id="meters2"></div><button id="undo" class="btn">戻す</button><button id="edx" class="btn go">完了</button></div>
+<canvas id="board" tabindex="0" role="application" aria-label="12×12の設計台。矢印キーで移動、Enterで置く・選ぶ、Rで向き、Deleteで消す"></canvas>
+<div id="tools"><button id="turn" class="btn">向き →</button><button id="ers" class="btn">消す</button><button id="tpl" class="btn">雛形</button><button id="edh" class="btn">使い方</button></div>
+<p id="desc" aria-live="polite"></p>
+<div id="desk"><div id="parts"><div id="cats" aria-label="部品の分類"></div><div id="pal" aria-label="部品"></div><p id="none" hidden style="margin:14px 4px">まだ持っていない。ガチャで手に入る</p></div>
+<div id="insp" hidden><div id="conds" aria-label="作動条件"></div><div id="runes" aria-label="刻印"></div><footer><button id="rot" class="btn">回転</button><button id="del" class="btn">外す</button><button id="ok" class="btn">部品へ戻る</button></footer></div></div>
+</div></section>
+
+
+<style>
+#arena{position:fixed;inset:0;z-index:10;background:#0e1012;color:#f1f1ec}
+#arena>canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;padding:12px max(12px,calc(50% - 300px)) 26px;display:grid;grid-template-columns:1fr 56px 1fr;gap:10px;align-items:end;background:linear-gradient(#0e1012e8,#0e101200)}
+#hud .pt{width:58px;height:58px;box-sizing:content-box;image-rendering:pixelated;background:#454d54;border:2px solid var(--gold);border-radius:0;display:block;margin-bottom:3px}#hud .r .pt{margin-left:auto}#hud .st{height:5px;margin-top:3px;background:#ffffff25;border-radius:0;overflow:hidden}#hud .st i{display:block;height:100%;background:#ffe873}#hud .st.x i{background:#fff}
+#cut{position:absolute;left:0;right:0;top:30%;height:150px;display:flex;align-items:center;gap:14px;padding:0 max(14px,calc(50% - 260px));background:linear-gradient(90deg,#15181bf2,#4a5258f2 60%,#15181b00);border-block:2px solid var(--gold);animation:cut 1.25s both;pointer-events:none}#cut canvas{width:128px;height:128px;image-rendering:pixelated;flex:none}#cut b{font:400 34px/1.1 var(--min);display:block}#cut.e{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,#1d0a12f2,#74303ef2 60%,#1d0a1200)}
+@keyframes cut{0%{transform:translateX(-100%)}15%{transform:none}80%{transform:none;opacity:1}100%{opacity:0;transform:translateX(12%)}}
+#hud span{white-space:nowrap;font-size:13px}#hud b{font:400 17px/1.3 var(--min)}
+#hud em{display:block;font-style:normal;font-size:13px;line-height:18px;min-height:18px;color:#a9dcd4}#hud .bar{height:8px;background:#ffffff30;margin-top:3px}#hud .bar{border-radius:0;overflow:hidden}#hud .bar i{display:block;height:100%;background:#a9ccc6}
+#hud .pw{height:3px;margin-top:3px;background:#ffffff20}#hud .pw i{display:block;height:100%;background:var(--gold)}
+#hud .r{text-align:right}#hud .r .bar i{background:#b8534a}#hud .r i{margin-left:auto}
+#clock{font:400 28px/1 var(--min);text-align:center}
+#press{position:absolute;top:150px;left:0;right:0;text-align:center;font:400 17px/1 var(--min);text-shadow:0 0 6px #000}
+#ctl{position:absolute;right:12px;bottom:14px;display:flex;gap:8px}
+.sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,520px);background:var(--bg);color:var(--ink);padding:14px 16px 14px;max-height:80%;overflow:auto;border-top:2px solid var(--gold);border-radius:0 0 0;animation:up .35s ease-out}
+@keyframes up{from{transform:translate(-50%,30%);opacity:0}}
+.sheet h2{font:400 32px/1.1 var(--min);margin:0}
+.sheet ul{list-style:none;padding:0;margin:6px 0}.sheet li{padding:2px 0;line-height:1.45}
+.sheet .g{display:flex;flex-wrap:wrap;gap:0 14px}.sheet .g li::before{content:"";display:inline-block;width:9px;height:9px;border:1px solid var(--ink);transform:rotate(45deg);margin-right:8px}.sheet .g li.y::before{background:#9cc4bf;border-color:#9cc4bf}
+.sheet .new{background:#454c51;border-radius:0;padding:7px 10px;margin:8px 0}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}
+#res .say{display:flex;gap:12px;align-items:center;margin:0 0 6px}#res .say canvas{width:108px;height:108px;image-rendering:pixelated;flex:none;border:2px solid var(--gold);border-radius:0;background:#4a5258}#res .say p{margin:4px 0 0}
+#res>.row{position:sticky;bottom:-14px;background:var(--bg);padding:8px 0 14px;margin-bottom:-14px}#res .dead canvas{filter:grayscale(1) brightness(.72)}#res .dead h2{font-size:26px}.die{margin:4px 0 8px;padding:9px 12px;background:#15181b;font-size:15px;line-height:1.7}
+#pick{position:fixed;inset:0;z-index:15;background:#0e1012cc}#pick .sheet{max-height:92%}.pc{display:grid;grid-template-columns:108px 1fr;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:0;padding:8px;margin-top:8px;background:var(--pap);font-size:13px;line-height:1.5}.pc[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.pc canvas{width:108px;height:108px;background:#59626a}.pc b{font:400 19px/1.2 var(--min)}.pc i{font-style:normal;color:#9cc4bf}.pc u{text-decoration:none;color:var(--red)}
+#gr{width:100%;height:104px;display:block;margin-top:8px}
+#intro{position:fixed;inset:0;z-index:20;background:#0e1012}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro .sheet p{margin:8px 0}
+</style>
+<section id="arena" hidden aria-label="戦闘"><canvas id="cv"></canvas>
+<div id="hud"><div><canvas class="pt" id="f0"></canvas><b id="n0"></b><em id="t0"></em><div class="bar"><i id="b0"></i></div><div class="st" id="s0"><i></i></div><div class="pw"><i id="p0"></i></div></div><div id="clock"></div><div class="r"><canvas class="pt" id="f1"></canvas><b id="n1"></b><em id="t1"></em><div class="bar"><i id="b1"></i></div><div class="st" id="s1"><i></i></div><div class="pw"><i id="p1"></i></div></div></div>
+<div id="press" hidden>檻が閉じる</div><div id="cut" hidden></div>
+<div id="ctl"><button id="spd" class="btn">2倍速</button><button id="quit" class="btn">中止</button></div>
+<div id="res" class="sheet" hidden></div></section>
+<style>
+#gx{position:fixed;inset:0;z-index:14;background:#15181b;overflow:auto}#gxw{max-width:520px;min-height:100%;margin:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}#gxt{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}#gxt h2{font:400 22px/1 var(--min);margin:0}#gxg{font-size:18px;color:#e0b24a}
+#gxl{flex:1;min-height:300px;border:2px solid var(--gold);background:radial-gradient(circle at 50% 100%,#6b3423,#2a1d1c 55%,#1b1a1d);display:grid;align-content:center;padding:10px}#gxl>p{margin:0 14px;font-size:15px;text-align:center}
+.fur{width:130px;height:130px;margin:auto;background:var(--c);box-shadow:0 0 0 10px #15181b,0 0 0 14px var(--gold),0 0 90px 30px var(--c);animation:fur 1s ease-in both}@keyframes fur{0%{transform:scale(.15) rotate(0)}70%{transform:scale(.8) rotate(180deg)}100%{transform:scale(1.5) rotate(270deg);background:#fff}}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;max-width:440px;margin:auto;width:100%}.gr>.gc:only-child{width:130px;margin:auto}.gc{border:2px solid var(--c);background:linear-gradient(#2f363b 55%,var(--c));text-align:center;padding:4px 1px 5px;display:grid;justify-items:center;animation:gc .28s calc(var(--i)*.11s) both}@keyframes gc{from{transform:translateY(-30px) scale(1.5);opacity:0;filter:brightness(4)}}.gc canvas{width:56px;height:56px;image-rendering:pixelated}.gc b{font-weight:400;font-size:13px;white-space:nowrap;color:#fff}.gc small{font-size:13px;color:#15181b;background:#dedbd0;padding:0 3px;letter-spacing:-.5px;white-space:nowrap;margin-top:2px}
+#gx p.n{margin:0;font-size:13px}#gxb{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}#gxb button{min-height:54px}
+#meet{position:fixed;inset:0;z-index:16;background:linear-gradient(#3a4147,#15181b);display:grid;justify-items:center;align-content:center;gap:4px;text-align:center;animation:gc .4s both}#meet canvas{width:256px;height:256px;image-rendering:pixelated}#meet h2{font:400 38px/1.1 var(--min);margin:0}#meet p{margin:2px 20px}#meet .k{color:#9cc4bf}#meet button{margin-top:14px;padding:0 50px}
+</style>
+<section id="gx" hidden aria-label="ガチャ"><div id="gxw"><div id="gxt"><h2>再生炉</h2><span id="gxg"></span><button id="gxx" class="btn">戻る</button></div><div id="gxl" aria-live="polite"></div><p class="n" id="gxp"></p><p class="n" id="gxr"></p><p class="n">歯車は戦うともらえる。お金はかからない</p><div id="gxb"><button id="g1" class="btn">1回 歯車100</button><button id="g10" class="btn go">10連 歯車900</button></div></div><div id="meet" hidden></div></section>
+<section id="pick" hidden aria-label="操縦者"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pickH" style="font-size:24px">操縦者</h2><button id="pickX" class="btn">閉じる</button></div><div id="pickL"></div></div></section>
+<section id="intro" hidden><canvas id="inC"></canvas><div class="sheet"><h2>廃機闘技場</h2>
+<p>主を失った魔導機は、大釜で溶かされる前にここへ来る。二台を檻に入れ、先に魔核が砕けた方が釜へ行く。</p>
+<p>あなたは魔導技師になったばかり。手元にあるのは、操縦席が一つ、車輪が二つ、連弩と螺旋角が一つずつ。それと、元火夫のゲンゾウ。</p>
+<p>まず、自分の手で一台組む。</p>
+<div class="row"><button id="begin" class="btn go">工房に入る</button></div></div></section>
+<script src="https://cdn.jsdelivr.net/npm/planck@1.0.0/dist/planck.min.js"></script>
+<script src="sim.js"></script>
+<script src="gacha.js"></script>
+<script src="death.js"></script>
+<script src="pilots.js"></script>
+<script src="mech.js"></script>
+<script src="art.js"></script>
+<script src="music.js"></script>
+<script src="game.js"></script>
+</body></html>
