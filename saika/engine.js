@@ -1,7 +1,7 @@
 /* ===== ルールとデータ。SK / GEAR / REL / CLS の並び順は合言葉の番号なので、追加は必ず末尾へ（技40・装備40・遺品30・職業32まで） ===== */
 var R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), pick=a=>a[Math.floor(R()*a.length)], fl=Math.floor;
 var LAST=18;
-const TUNE={abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2,boss:2.25,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.4,ghf:.65,gpf:.32,rest2:.5};
+const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.4,ghf:.85,gpf:.43,rest2:.5};
 const FLOOR=['地下墓地','血の礼拝堂','災いの底','奈落'],QN=['','並','希少','秘宝','伝説','深淵'];
 const floorOf=r=>Math.min(2,fl((r-1)/6)),posOf=r=>(r-1)%6;
 
@@ -79,10 +79,17 @@ const SK=[
 {id:'siphon',n:'気を奪う',t:'気',cd:2,b:()=>[8,1],f:(G,u,t)=>{if(t.weak>0||t.crk>0||t.stun||t.open)en(G,u,1)},d:'相手が弱体・ひび・隙のどれかなら、気力+1'},
 {id:'furnace',n:'炉心',t:'気',cd:9,f:(G,u)=>{u.enb=Math.min(2,(u.enb||0)+1)},d:'この戦闘中ずっと、毎ターンの気力+1'},
 {id:'kindle',n:'種火',t:'火気',cd:2,f:(G,u,t)=>{let k=t.burn>=5;burn(G,t,3);if(k)en(G,u,1)},d:'炎+3。相手の炎が5以上なら、気力+1'},
-{id:'highs',n:'毒の昂ぶり',t:'毒気',cd:2,f:(G,u,t)=>{if(t.poison<3)return say(G,'毒が足りない');t.poison-=3;en(G,u,2)},d:'相手の毒を3へらし、気力+2'}
+{id:'highs',n:'毒の昂ぶり',t:'毒気',cd:2,f:(G,u,t)=>{if(t.poison<3)return say(G,'毒が足りない');t.poison-=3;en(G,u,2)},d:'相手の毒を3へらし、気力+2'},
+{id:'expose',n:'身をさらす',t:'血',cd:3,f:(G,u)=>{u.charge=Math.max(u.charge||0,2.2);u.exp=1;say(G,`${u.n}は、守りを捨てた`)},d:'【もろ刃】次の攻撃技が2.2倍。次の敵の番、受けるダメージも1.7倍'},
+{id:'finale',n:'奥義・連環',t:'',cd:3,b:u=>[10+5*(u.lk||0),1],d:'連鎖1つごとに、威力+5'},
+{id:'weakpt',n:'弱り目突き',t:'',cd:2,b:(u,t)=>[5*1.6**[t.poison>0,t.burn>0,t.crk>0,t.weak>0,t.open||t.stun].filter(Boolean).length,1],d:'相手の毒・炎・ひび・弱体・隙、1種類ごとに1.6倍'},
+{id:'rampage',n:'血の暴走',t:'血',cd:2,pre:(G,u)=>pay(G,u,.18),b:()=>[30,1],d:'HPを18%払い、力まかせに裂く'},
+{id:'overheat',n:'過熱',t:'火気',cd:3,f:(G,u)=>{en(G,u,2);u.burn+=5;ev(G,'st',u,5,'炎')},d:'気力+2。自分に炎+5'},
+{id:'fangs',n:'群れる牙',t:'毒',cd:1,b:()=>[2.3,4],d:'4回当たる'},
+{id:'whirl',n:'火の輪',t:'火',cd:1,b:()=>[2.3,4],d:'4回当たる'}
 ];
 /* 気力の値段。書いていないものは1 */
-const COSTS={surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
+const COSTS={expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
 const EN=3,SKMAX=5,costOf=i=>COSTS[i]??1,en=(G,u,n)=>{if(u!==G.p)return;u.en=Math.max(0,(u.en??EN)+n);if(G.e)ev(G,'en',u,u.en,n)};
 /* いま払う気力。「連なる歩み」の割引と、すべて使う技を見る。enMax=毎ターンもらえる気力 */
 const ecost=(u,i)=>i=='allout'?Math.max(1,u.en??EN):Math.max(0,costOf(i)-(u.disc||0)),enMax=u=>EN+stat(u,'enmax')+(u.enb||0);
@@ -197,7 +204,17 @@ const GEAR=[
 {id:'belt',q:2,n:'大力の帯',t:'気',d:'気力2以上を払う技のダメージ+40%',add:u=>u.cc>=2?.4:0},
 {id:'drum',q:3,n:'早鐘の太鼓',t:'気',d:'戦闘の最初の番、気力+3',start:(G,u)=>en(G,u,3)},
 {id:'jar',q:3,n:'気だめの壺',t:'気',d:'残した気力のうち1つが、次の番に持ちこされる',carry:1},
-{id:'wick',q:4,n:'尽きない灯心',t:'気',d:'毎ターンの気力+1',enmax:1}
+{id:'wick',q:4,n:'尽きない灯心',t:'気',d:'毎ターンの気力+1',enmax:1},
+{id:'links',q:2,n:'連環の腕輪',t:'気',d:'連鎖の伸びが1.7倍になる',lkp:.7},
+{id:'gsword',q:3,n:'硝子の大剣',t:'',d:'【もろ刃】ダメージ2倍。受けるダメージも1.6倍',risk:1,frail:.6,mul:()=>2},
+{id:'bare',q:2,n:'無防備の面',t:'血',d:'【もろ刃】ダメージ1.7倍。守りを得られない',risk:1,nob:1,mul:()=>1.7},
+{id:'brink',q:4,n:'死線の首輪',t:'血',d:'【もろ刃】HPが30%以下のとき、ダメージ2.3倍。戦闘中は回復しない',risk:1,noheal:1,mul:u=>u.hp<=u.max*.3?2.3:1},
+{id:'sprint',q:3,n:'早仕掛けの沓',t:'気',d:'【もろ刃】はじめの2ターン、ダメージ2.2倍。3ターン目からは0.6倍',risk:1,mul:u=>(u.tn||1)<=2?2.2:.6},
+{id:'loan',q:4,n:'命の前借り',t:'血',d:'【もろ刃】ダメージ2倍。毎ターン、HPを12%払う',risk:1,mul:()=>2,turn:(G,u)=>pay(G,u,.12)},
+{id:'loaded',q:3,n:'勝負師の賽',t:'',d:'【もろ刃】会心率+30%、会心は3.5倍。会心でない攻撃は0.6倍',risk:1,crit:.3,cm:1.5,dull:1},
+{id:'fuse',q:3,n:'爆ぜる手甲',t:'火',d:'【もろ刃】攻撃技が当たると、相手の炎をすべて爆発させる（1つにつき8）。自分にも炎+2',risk:1,blow:(G,u,t)=>{if(t.burn<1)return;let n=t.burn;t.burn=0;u.burn+=2;raw(G,t,n*8*u.pow*linkMul(u),'爆発')}},
+{id:'lance',q:3,n:'膿裂きの針',t:'毒',d:'【もろ刃】攻撃技が当たると、相手の毒の半分をはじけさせる（1つにつき10）。自分にも毒+1',risk:1,blow:(G,u,t)=>{let n=fl(t.poison/2);if(n<1)return;t.poison-=n;u.poison+=1;raw(G,t,n*10*u.pow*linkMul(u),'破裂')}},
+{id:'wedge',q:3,n:'呪いの楔',t:'呪',d:'【もろ刃】技を使うたび、自分に呪い+1。呪い1つごとに、ダメージの倍率+7%',risk:1,used:(G,u)=>curse(G,u,1),mul:u=>1+Math.min(12,u.curse)*.07}
 ];
 /* 遺品: いくつでも重なる。f=二つ名（n=数） */
 const J=n=>'〇一二三四五六七八九'[n]||n;
@@ -301,32 +318,36 @@ const ampBy=(G,t)=>G.e?foeOf(G,t).amp||1:1;
 function poison(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'pplus');t.poison+=n;ev(G,'st',t,n,'毒')}
 function burn(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'bplus');t.burn+=n;ev(G,'st',t,n,'炎')}
 function curse(G,u,n){u.curse+=n;ev(G,'st',u,n,'呪い');fire(G,u,'cursed',n)}
-function block(G,u,n){n*=u.amp||1;u.block+=Math.round(n);ev(G,'blk',u,Math.round(n))}
+function block(G,u,n){if(stat(u,'nob'))return;n*=u.amp||1;u.block+=Math.round(n);ev(G,'blk',u,Math.round(n))}
 function gold(G,u,n){if(n>0)n=Math.round(n*(1+stat(u,'greed')));u.gold+=n;if(G.e&&n>0)ev(G,'gold',u,n)}
 function stun(G,t){if(t.imm>0)say(G,`${t.n}は動じない`);else{t.stun=1;say(G,`${t.n}は1回休み`)}}
 function cds(u,n){for(const k in u.cd)u.cd[k]=Math.max(0,u.cd[k]-n)}
-function heal(G,u,v){v*=u.amp||1;if(u===G.p&&hot(G,9))v*=.7;if(items(u).some(i=>i[0].half))v/=2;v=Math.min(u.max-u.hp,Math.round(v));if(v>0){u.hp+=v;ev(G,'heal',u,v)}}
+function heal(G,u,v){if(G.scene=='battle'&&G.e?.hp>0&&stat(u,'noheal'))return;v*=u.amp||1;if(u===G.p&&hot(G,9))v*=.7;if(items(u).some(i=>i[0].half))v/=2;v=Math.min(u.max-u.hp,Math.round(v));if(v>0){u.hp+=v;ev(G,'heal',u,v)}}
 function pay(G,u,p){p*=1-Math.min(.8,stat(u,'thrift'));let v=Math.min(u.hp-1,Math.ceil(u.max*p));u.hp-=v;ev(G,'pay',u,v);fire(G,u,'pay',v)}
 /* 死ぬか、身代わり人形で耐えるか。耐えたら true */
 function slay(G,t,why){if(t.rel.doll>0){t.rel.doll--;t.hp=Math.ceil(t.max*.25);say(G,`身代わり人形がくだけ、${t.n}は踏みとどまった`);return true}t.hp=0;if(t===G.p)G.cause=why;return false}
+/* もろ刃: 大きな力と引きかえの弱み。持つほど主にも深く通り、かわりに「1ターンに受ける痛みの上限」がなくなる */
+const risk=u=>stat(u,'risk')+(u.exp?1:0),capOf=u=>risk(u)?1:TUNE.cap;
+/* 連鎖: 同じ番に技をつなぐたび+1。直前の技と同じしるしなら、さらに+1 */
+const linkOf=(u,id)=>{let l=u.used||[];if(!l.length)return 0;let a=SKi[l.at(-1)]?.t||'',b=SKi[id]?.t||'';return(u.lk||0)+1+([...a].some(c=>b.includes(c))?1:0)},linkMul=u=>1+TUNE.lk*(u.lk||0)*(1+stat(u,'lkp'));
 function lose(G,t,v,why){
   v=Math.max(0,Math.round(v));
-  if(t===G.p&&G.e){v=Math.min(v,Math.max(0,Math.ceil(t.max*TUNE.cap)-t.took));t.took+=v}
-  if(t===G.e&&(t.boss||t.ghost)){let a=Math.max(0,t.max*TUNE.soft-(t.tt||0)),w=v<=a?v:Math.round(a+(v-a)*.35);t.tt=(t.tt||0)+v;v=w}
+  if(t===G.p&&G.e){v=Math.min(v,Math.max(0,Math.ceil(t.max*capOf(t))-t.took));t.took+=v}
+  if(t===G.e&&(t.boss||t.ghost)){let dot=why=='毒'||why=='炎',k=dot?0:risk(G.p),L=t.max*(dot?TUNE.sd:TUNE.s0+TUNE.sr*k),a=Math.max(0,L-(t.tt||0)),w=v<=a?v:Math.round(a+(v-a)*(dot?TUNE.se:Math.min(.9,TUNE.s0e+TUNE.sre*k)));t.tt=(t.tt||0)+v;v=w}
   t.hp-=v;if(t===G.e)t.dealt=(t.dealt||0)+v;if(t.hp<=0)slay(G,t,why);return v}
 function raw(G,t,v,why){if(t.hp<=0)return;v=lose(G,t,v,why);if(t===G.e)G.max=Math.max(G.max,v);ev(G,'dmg',t,v,why)}
 /* 加算と乗算を分けて返す（画面の内訳にも使う） */
-function power(u,t){let a=1+u.rage*.1+Math.min(12,u.curse)*.03,m=1;for(const[i,n]of items(u)){if(i.add)a+=i.add(u,t,n);if(i.mul)m*=i.mul(u,t,n)}if(a>2.4)a=2.4+(a-2.4)*.4;return{a:Math.max(.2,a),m}}
+function power(u,t){let a=1+u.rage*.1+Math.min(12,u.curse)*.03,m=1;for(const[i,n]of items(u)){if(i.add)a+=i.add(u,t,n);if(i.mul)m*=i.mul(u,t,n)}if(a>2.4)a=2.4+(a-2.4)*.5;if(u.ghost)m=Math.sqrt(m);return{a:Math.max(.2,a),m}}
 /* 技ごとの倍率: きたえた段階、見切り（主は直前と同じ技を見切る）、反射のかまえ */
 function skMul(u,t,s){return(1+.25*upOf(u,s.id))*(t.wise&&(u.lastT||[]).includes(s.id)?.6:1)*(t.mir?.5:1)}
 const BRC=[1,.75,.5,.3];
-function calc(u,t,base){let{a,m}=power(u,t);if(u.charge)m*=u.charge;if(t.brace)m*=BRC[Math.min(3,t.brace)];if(t.open)m*=t.op||1.5;if(t.crk>0)m*=1.35;if(u.weak>0)m*=.65;
+function calc(u,t,base){let{a,m}=power(u,t);if(u.charge)m*=u.charge;if(u.lk)m*=linkMul(u);if(t.exp)m*=1.7;m*=1+stat(t,'frail');if(t.brace)m*=BRC[Math.min(3,t.brace)];if(t.open)m*=t.op||1.5;if(t.crk>0)m*=1.35;if(u.weak>0)m*=.65;
   return Math.max(1,base*u.pow*a*m*(1+(stat(t,'holy')?0:t.curse*.04))*Math.max(.3,1-stat(t,'dr')))}
 function strike(G,u,t,base,why){
   if(t.hp<=0||u.hp<=0)return 0;
   if(R()<Math.min(.5,stat(u,'hes'))){say(G,`${u.n}は怯えて手を止めた`);return 0}
   if(t.evade>0){t.evade--;ev(G,'miss',t);return 0}
-  let v=calc(u,t,base)*(.9+R()*.2),c=u.sure||R()<.05+stat(u,'crit');if(c)v*=2+stat(u,'cm');if(stat(u,'gamble'))v*=.5+R()*1.7;v=Math.round(v);
+  let v=calc(u,t,base)*(.9+R()*.2),c=u.sure||R()<.05+stat(u,'crit');if(c)v*=2+stat(u,'cm');if(!c&&stat(u,'dull'))v*=.6;if(stat(u,'gamble'))v*=.5+R()*1.7;v=Math.round(v);
   if(u===G.p)G.max=Math.max(G.max,v);
   let b=Math.min(t.block,v);t.block-=b;
   let d=b<v?lose(G,t,v-b,why):0;ev(G,'dmg',t,u===G.p&&!(t.boss||t.ghost)?v-b:d,c?'会心':b&&!d?'守り':'');
@@ -339,15 +360,16 @@ function cast(G,u,id,rep){
   ev(G,'use',u,s.n+(rep?'（もう一度）':''),id);fire(G,u,'used');
   if(s.pre)s.pre(G,u,t);
   if(s.b){let[b,h]=s.b(u,t),q=skMul(u,t,s);if(t.wise&&(u.lastT||[]).includes(id)&&!rep)G.mk=(G.mk||0)+1,say(G,`${t.n}に、動きを見切られた`);for(let i=0;i<h;i++)sum+=strike(G,u,t,b*q,`${u.n}の「${s.n}」`);u.charge=0;u.sure=0;u.first=false;if(u.weak>0)u.weak--}
+  if(s.b&&t.hp>0&&u.hp>0)fire(G,u,'blow',sum);
   if(s.b&&t.mir&&u.hp>0){let w=lose(G,u,t.pow*15,`${t.n}の反射`);ev(G,'dmg',u,w,'反射')}
   if(s.f&&u.hp>0){u.amp=1+.25*upOf(u,id);s.f(G,u,t,sum);u.amp=1}
   if(!rep&&t.hp>0&&u.hp>0&&R()<Math.min(.75,stat(u,'again')))cast(G,u,id,1)}
-function use(G,u,id){G.chain=0;cast(G,u,id);u.prev=id;let c=SKi[id].cd;if(c>1)c-=Math.min(1,stat(u,'quick'));if(c>1&&upOf(u,id)&&!SKi[id].b)c--;if(c)u.cd[id]=c+1}
+function use(G,u,id){G.chain=0;if(u===G.p){u.lk=linkOf(u,id);if(u.lk){ev(G,'lk',u,u.lk,linkMul(u));G.lkm=Math.max(G.lkm||0,u.lk)}}cast(G,u,id);u.prev=id;let c=SKi[id].cd;if(c>1)c-=Math.min(1,stat(u,'quick'));if(c>1&&upOf(u,id)&&!SKi[id].b)c--;if(c)u.cd[id]=c+1}
 /* 敵は待ち時間だけ、自分は気力と「1ターンに1回」も見る */
 function ready(u,me){if(!me){let a=u.sk.filter(i=>!(u.cd[i]>0));return a.length?a:['punch']}
   let ok=i=>!(u.cd[i]>0)&&!(u.used||[]).includes(i),a=u.sk.filter(i=>ok(i)&&ecost(u,i)<=(u.en??EN));if(!u.sk.some(ok)&&ok('punch')&&u.en>0)a.push('punch');return[...a,'brace']}
 function begin(G,u){
-  G.chain=0;u.fwall=0;if(u.crk>0)u.crk--;if(u===G.p){u.lastT=u.used||[];u.used=[];u.en=Math.max(1,enMax(u)+(u.enx||0));u.enx=0;u.disc=0;ev(G,'en',u,u.en,'turn')}u.brace=0;u.open=0;u.mir=0;let t=foeOf(G,u);u.kept=u.block;u.counter=0;u.block=fl(u.block*Math.min(.8,stat(u,'keepb')));cds(u,1);if(u.imm>0)u.imm--;if(u===G.p)u.took=0;
+  G.chain=0;u.fwall=0;if(u.crk>0)u.crk--;if(u===G.p){u.lk=0;u.exp=0;u.tn=(u.tn||1)+1;u.lastT=u.used||[];u.used=[];u.en=Math.max(1,enMax(u)+(u.enx||0));u.enx=0;u.disc=0;ev(G,'en',u,u.en,'turn')}u.brace=0;u.open=0;u.mir=0;let t=foeOf(G,u);u.kept=u.block;u.counter=0;u.block=fl(u.block*Math.min(.8,stat(u,'keepb')));cds(u,1);if(u.imm>0)u.imm--;if(u===G.p)u.took=0;
   if(u.poison>0){let v=lose(G,u,u.poison*.78*(1+(t.pow-1)*.7)*(1+stat(t,'venom')),'毒');if(u===G.e)G.max=Math.max(G.max,v);ev(G,'dmg',u,v,'毒');if(!stat(t,'keep'))u.poison--;fire(G,t,'tick',v,'毒')}
   if(u.hp>0&&u.burn>0){let v=lose(G,u,u.burn*1.5*(1+(t.pow-1)*.7)*(1+stat(t,'fire')),'炎');if(u===G.e)G.max=Math.max(G.max,v);ev(G,'dmg',u,v,'炎');if(u.kburn>0)u.kburn--;else u.burn=fl(u.burn*.6);fire(G,t,'tick',v,'火')}
   if(u.hp<=0||t.hp<=0)return false;
@@ -396,11 +418,11 @@ function recalc(u){let m=Math.round(u.base*(1+stat(u,'maxhp')));if(m>u.max)u.hp+
 
 /* ---- 画面に出す強さ ---- */
 const DUMMY={poison:0,burn:0,curse:0,hp:100,max:100,gear:[],rel:{},block:0};
-function sheetOf(p){let q={...p,rage:0,charge:0,weak:0,first:false},{a,m}=power(q,DUMMY);
+function sheetOf(p){let q={...p,rage:0,charge:0,weak:0,first:false,lk:0,exp:0,tn:1},{a,m}=power(q,DUMMY);
   return{atk:Math.round(10*p.pow*a*m),hp:p.max,crit:Math.round(5+stat(p,'crit')*100),guard:Math.round(Math.min(.7,stat(p,'dr'))*100),base:p.pow,add:a,mul:m,again:Math.round(Math.min(.75,stat(p,'again'))*100),extra:Math.round(Math.min(.6,stat(p,'extra'))*100)}}
 /* 報酬を取ったあとの強さ（slot=入れ替える場所） */
 function after(G,o,slot){let p=structuredClone(G.p);if(o.k=='relic')p.rel[o.id]=(p.rel[o.id]||0)+(o.n||1);else if(o.k=='gear'){if(slot!=null)p.gear[slot]=o.id;else if(p.gear.length<3)p.gear.push(o.id);else return null}else return null;recalc(p);return sheetOf(p)}
-function threat(G){let t=G.e.max/Math.max(1,calc({...G.p,charge:0,weak:0},{...G.e,block:0},10));return G.e.doom?['即死の刃',3]:t<2.5?['格下',0]:t<6?['互角',1]:t<11?['格上',2]:['強大',3]}
+function threat(G){let t=G.e.max/Math.max(1,calc({...G.p,charge:0,weak:0,lk:0},{...G.e,block:0},10));return G.e.doom?['即死の刃',3]:t<2.5?['格下',0]:t<6?['互角',1]:t<11?['格上',2]:['強大',3]}
 
 /* ---- 進行 ---- */
 /* ---- 災禍の刻 ---- 封じるたびに1つ上がひらく。決まりは下から順に積み重なる */
@@ -507,7 +529,7 @@ function abyssNext(G){G.ab.s??=ABR;let{list,i,t}=G.ab,n=list.length,H=tierHp(t),
   battle(G,unit({id:'core',n:'ウツロの真核',hp:h,max:h,pow:powAt(LAST)*.85*TUNE.abq*W,rage:rg,sk:[...new Set(sk)],gold:60,boss:true,fin:1,ab:1,wise:1}))}
 function battle(G,e){G.e=e;
   if(G.heat&&!G.ab){let m=1+(hot(G,1)?.1:0)+(e.boss||e.ghost?(hot(G,8)?.2:0):0);e.hp=e.max=Math.round(e.max*m);if(hot(G,4))e.pow*=1.08;if(hot(G,5))e.op=1.25;if(hot(G,10)&&e.fin&&!e.friend){e.awake=1;e.rage+=TUNE.wake;e.sk=[...new Set([...e.sk,'e_king'])]}}
-  G.scene='battle';G.turn=1;G.chain=0;Object.assign(G.p,fresh());G.p.cd={};if(e.ab)e.rage=e.rage||0;if(!G.seen.includes(e.id))G.seen.push(e.id);
+  G.scene='battle';G.turn=1;G.chain=0;Object.assign(G.p,fresh(),{lk:0,exp:0,tn:1});G.p.cd={};if(e.ab)e.rage=e.rage||0;if(!G.seen.includes(e.id))G.seen.push(e.id);
   say(G,e.id=='core'?'輪の中で、何かが目をさました':e.ghost?`${whoOf(G).name}「${lines(whoOf(G))[0]}」`:e.id=='utsuro'?`${e.n}が、すべての口をひらいた`:e.special=='mimic'?'宝箱が牙をむいた！':e.doom?`${e.n}は、あと${e.doom}ターンで首を落とす`:`${e.n}があらわれた`);
   fire(G,e,'start');G.chain=0;fire(G,G.p,'start');plan(G);if(!over(G)){G.chain=0;fire(G,G.p,'turn');over(G)}}
 function win(G){let p=G.p,e=G.e,fin=G.room==LAST;G.kills++;
@@ -747,13 +769,14 @@ unrankN=(v,N)=>{let k=0;while(v>=choose2(N,k)){v-=choose2(N,k);k++}const a=[];fo
 const skU=(c,n=72)=>[...SK.slice(0,n).map(x=>x.id),...new Set([...CLS[c].sk,...(ALT[CLS[c].id]?.[0]||[])].filter(i=>!SK.some(x=>x.id==i)))];
 const VER=(()=>{const f=(len,su,k,n)=>{let rad=[2,24,16,NG,setsN(su,k),4**k,91,32,32],top=rad.reduce((a,b)=>a*BigInt(b),1n),M=(1n<<BigInt(len*6))-1n,nc=(M+1n)/top;return{len,su,k,n,rad,top,M,nc,inv:inv(M),chk:v=>(v%1000003n*2654435761n+v/1000003n%1000033n*48271n+77n)%nc}};return{12:f(12,46,4,40),13:f(13,70,5,64),14:f(14,78,5,72)}})();
 const lvHp=v=>Math.max(0,Math.min(31,Math.round(Math.log(v/40)/Math.log(1.08)))),lvPow=v=>Math.max(0,Math.min(31,Math.round(Math.log(v/.6)/Math.log(1.07))));
-function encV(G){let V=VER[LEN],p=G.p,ix=(L,i)=>L.findIndex(x=>x.id==i),U=skU(G.cls),sk=[...new Set(p.sk)].map(i=>U.indexOf(i)).filter(i=>i>=0).slice(0,V.k).sort((a,b)=>a-b),t=Object.entries(p.rel).filter(e=>e[1]>0&&!Ri[e[0]].bad&&ix(REL,e[0])<30).sort((a,b)=>b[1]*Ri[b[0]].q-a[1]*Ri[a[0]].q)[0],up=sk.reduce((a,i,k)=>a+Math.min(3,upOf(p,U[i]))*4**k,0);
-  let D=[G.won||G.ph?1:0,G.cls,SKINS.indexOf(G.skin)+1,rank(p.gear.map(i=>ix(GEAR,i))),rankN(sk,V.su),up,t?ix(REL,t[0])*3+Math.min(3,t[1]):0,lvHp(p.max),lvPow(p.pow)],v=0n;D.forEach((d,i)=>v=v*BigInt(V.rad[i])+BigInt(d));return v}
+const VS=(()=>{let rad=[2,24,16,setsN(64,3),setsN(118,5),4**5,121,32,32];return{su:118,k:5,n:110,g:64,rl:40,rad,top:rad.reduce((a,b)=>a*BigInt(b),1n)}})(),VSB=VS.top.toString(2).length;
+function encV(G,V=VER[LEN]){let p=G.p,ix=(L,i)=>L.findIndex(x=>x.id==i),U=skU(G.cls,V.n),sk=[...new Set(p.sk)].map(i=>U.indexOf(i)).filter(i=>i>=0).slice(0,V.k).sort((a,b)=>a-b),t=Object.entries(p.rel).filter(e=>e[1]>0&&!Ri[e[0]].bad&&ix(REL,e[0])<(V.rl||30)).sort((a,b)=>b[1]*Ri[b[0]].q-a[1]*Ri[a[0]].q)[0],up=sk.reduce((a,i,k)=>a+Math.min(3,upOf(p,U[i]))*4**k,0);
+  let D=[G.won||G.ph?1:0,G.cls,SKINS.indexOf(G.skin)+1,V.g?rankN(p.gear.map(i=>ix(GEAR,i)),V.g):rank(p.gear.map(i=>ix(GEAR,i))),rankN(sk,V.su),up,t?ix(REL,t[0])*3+Math.min(3,t[1]):0,lvHp(p.max),lvPow(p.pow)],v=0n;D.forEach((d,i)=>v=v*BigInt(V.rad[i])+BigInt(d));return v}
 function encode(G){let V=VER[LEN],v=encV(G),z=(v*V.nc+V.chk(v))*MIX&V.M,o='';for(let i=0;i<V.len;i++){o=KANA[Number(z&63n)]+o;z>>=6n}return o}
 function decode12(c){let V=VER[[...c].length],R=V.rad,z=0n;for(const k of c){let i=KANA.indexOf(k);if(i<0)return null;z=z<<6n|BigInt(i)}z=z*V.inv&V.M;let v=z/V.nc;if(v>=V.top||V.chk(v)!=z%V.nc)return null;return decV(V,v)}
 function decV(V,v){let R=V.rad;
   let D=[];for(let i=R.length-1;i>=0;i--){D[i]=Number(v%BigInt(R[i]));v/=BigInt(R[i])}let[won,cls,sn,g,k,u,rl,h,w]=D;if(!CLS[cls]||sn>SKINS.length)return null;
-  let U=skU(cls,V.n),si=unrankN(k,V.su),gi=unrank(g),ri=rl?Math.floor((rl-1)/3):-1;if(si.some(i=>!U[i])||gi.some(i=>!GEAR[i])||(rl&&!REL[ri]))return null;
+  let U=skU(cls,V.n),si=unrankN(k,V.su),gi=V.g?unrankN(g,V.g):unrank(g),ri=rl?Math.floor((rl-1)/3):-1;if(si.some(i=>!U[i])||gi.some(i=>!GEAR[i])||(rl&&!REL[ri]))return null;
   let up={};si.forEach((x,i)=>{let n=Math.floor(u/4**i)%4;if(n)up[U[x]]=n});let d={cls,won:!!won,sk:si.map(i=>U[i]),up,gear:gi.map(i=>GEAR[i].id),rel:rl?[[REL[ri].id,(rl-1)%3+1]]:[],skin:sn?SKINS[sn-1]:'',hp:Math.round(40*1.08**h),pow:+(.6*1.07**w).toFixed(2)};
   if(!d.sk.length)d.sk=['punch'];d.st=mightOf(ghostBody(d));return d}
 const ghostBody=d=>unit({tr:CLS[d.cls].id,base:d.hp,max:d.hp,hp:d.hp,pow:d.pow,sk:d.sk,up:d.up||{},gear:d.gear,rel:Object.fromEntries(d.rel)});
@@ -789,13 +812,13 @@ function willOf(rest,d){let m=rest.match(/遺言[:：]?\s*〔([^〕]*)〕/);if(m
 const CH2=[...'ぁぃぅぇぉっゃゅょゎぢづぱぴぷぺぽゔー、。！？!?…「」『』（）()・～〜 　♪☆★♥0123456789０１２３４５６７８９abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロワヲンヴ'].slice(0,256),VB=VER[14].top.toString(2).length;
 const mixH=(a,n,k)=>{let h=(0x9e3779b9^Math.imul(k+1,0x5bd1e995)^n)>>>0;for(const x of a){h=Math.imul(h^x,0x01000193)>>>0;h=(h^h>>>13)>>>0;h=Math.imul(h,0x5bd1e995)>>>0}h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return(h>>>0)&0xffffff};
 const flood=(k,n)=>{let h=(k*2654435761+0x6d2b79f5)>>>0,o=[];for(let i=0;i<n;i++){h=(h+0x9e3779b9)>>>0;let z=h;z=Math.imul(z^z>>>16,0x85ebca6b);z=Math.imul(z^z>>>13,0xc2b2ae35);o.push((z^z>>>16)>>>7&63)}return o};
-function sealUp(G){let b='000'+encV(G).toString(2).padStart(VB,'0'),put=(t,w)=>{let a=[...t];b+=bits(a.length,w);for(const c of a){let i=KANA.indexOf(c),j=CH2.indexOf(c),p=c.codePointAt(0);b+=i>=0?'0'+bits(i,6):j>=0?'10'+bits(j,8):p>=0x4e00&&p<0xcc00&&p<0xa000?'110'+bits(p-0x4e00,15):'111'+bits(p,21)}};
+function sealUp(G){let b='001'+encV(G,VS).toString(2).padStart(VSB,'0'),put=(t,w)=>{let a=[...t];b+=bits(a.length,w);for(const c of a){let i=KANA.indexOf(c),j=CH2.indexOf(c),p=c.codePointAt(0);b+=i>=0?'0'+bits(i,6):j>=0?'10'+bits(j,8):p>=0x4e00&&p<0xcc00&&p<0xa000?'110'+bits(p-0x4e00,15):'111'+bits(p,21)}};
   put([...G.p.n].slice(0,8).join(''),4);put([...trimW(G.will||'')].slice(0,40).join(''),6);
   let n=Math.ceil(b.length/6),L=Math.max(20,Math.ceil((n+4)/6)*6-4),a=[];b=b.padEnd(n*6,'0');for(let i=0;i<n;i++)a.push(parseInt(b.slice(i*6,i*6+6),2));while(a.length<L)a.push(0);
   let t=mixH(a,L,1),f=flood(t,L),c=a.map((x,i)=>x^f[i]),m=(t^mixH(c,L,2))&0xffffff;return[18,12,6,0].map(s=>m>>s&63).concat(c).map(i=>KANA[i]).join('')}
 function unseal(str){let q=[...str].map(c=>KANA.indexOf(c));if(q.length<24||q.length%6||q.includes(-1))return null;let c=q.slice(4),L=c.length,m=q[0]<<18|q[1]<<12|q[2]<<6|q[3],t=(m^mixH(c,L,2))&0xffffff,f=flood(t,L),a=c.map((x,i)=>x^f[i]);if(mixH(a,L,1)!=t)return null;
-  let b=a.map(x=>bits(x,6)).join(''),p=0,get=w=>{let v=parseInt(b.slice(p,p+w),2);p+=w;return v};if(get(3)!=0)return null;let v=BigInt('0b'+b.slice(p,p+VB));p+=VB;if(v>=VER[14].top)return null;
-  let txt=w=>{let n=get(w),o='';while(n-->0){if(!get(1))o+=KANA[get(6)];else if(!get(1))o+=CH2[get(8)]||'';else if(!get(1))o+=String.fromCodePoint(0x4e00+get(15));else o+=String.fromCodePoint(Math.min(0x10ffff,get(21)||32))}return o},name=txt(4),will=txt(6),d=decV(VER[14],v);if(!d)return null;return{...d,name:cleanName(name)||'名もなき者',will:trimW(will),code:str,raw:`合言葉【${str}】`}}
+  let b=a.map(x=>bits(x,6)).join(''),p=0,get=w=>{let v=parseInt(b.slice(p,p+w),2);p+=w;return v};let kind=get(3);if(kind>1)return null;let V=kind?VS:VER[14],B=kind?VSB:VB,v=BigInt('0b'+b.slice(p,p+B));p+=B;if(v>=V.top)return null;
+  let txt=w=>{let n=get(w),o='';while(n-->0){if(!get(1))o+=KANA[get(6)];else if(!get(1))o+=CH2[get(8)]||'';else if(!get(1))o+=String.fromCodePoint(0x4e00+get(15));else o+=String.fromCodePoint(Math.min(0x10ffff,get(21)||32))}return o},name=txt(4),will=txt(6),d=decV(V,v);if(!d)return null;return{...d,name:cleanName(name)||'名もなき者',will:trimW(will),code:str,raw:`合言葉【${str}】`}}
 function decodeAll(str){let s=String(str).normalize('NFC'),out=[],seen=new Set(),M=[...s.matchAll(/【([^【】]*)】/g)],add=(c,rest)=>{let z=[...c.replace(/\s/g,'').replace(/^.*合言葉[:：]?/,'').replace(/[【】]/g,'')],long=z.length>19&&z.every(x=>KANA.includes(x)),nw=long?unseal(z.join('')):null,d=long?nw:decode1(c);if(!d)return;let k=[d.cls,d.sk,d.gear,d.rel,d.hp,d.pow,d.won].join('|');if(seen.has(k))return;seen.add(k);if(nw){out.push(d);return}d.will=willOf((rest||'').split('【')[0],d);
     let q=[...c.replace(/\s/g,'')],n=q.length-q.lastIndexOf('・')-1,code=d.code||q.slice(-([CODELEN,OLD7].includes(n)?n:SHORT)).join('');d.raw=`合言葉【${d.name}・${code}】`+(d.will?'\n'+willText(d.will,d.code):'');out.push(d)};
   M.forEach((m,i)=>add(m[1],s.slice(m.index+m[0].length,M[i+1]?.index)));if(!M.length){for(const l of s.split('\n'))add(l,s);if(!out.length)add(s,'')}return out}
