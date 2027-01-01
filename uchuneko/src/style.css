@@ -2,7 +2,7 @@
 :root{--ink:#fff;--g:rgba(24,18,52,.52);--l:rgba(255,255,255,.2);--p:#ff7fa8;--a:#ffc46b}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#1a1636;color:var(--ink);font-family:ZM,"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;font-weight:500;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
-button,input{font:inherit;color:inherit}button{border:0;background:none;touch-action:manipulation;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button,input{font:inherit;color:inherit}input{font-size:16px!important}button{border:0;background:none;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .nm{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;line-height:1.15;font-size:13px;text-shadow:0 1px 5px #1a1636,0 0 2px #1a1636;white-space:nowrap;will-change:transform}.nm b{font-weight:700}.nm i{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--c);filter:brightness(1.35)}.nm.w i{letter-spacing:0;font-size:12px}
 .pv{position:absolute;left:0;top:0;font-weight:900;font-size:15px;text-shadow:0 1px 4px #1a1636,0 0 9px #1a1636;will-change:transform}.pv.m{font-size:22px;color:#fff3b0}
@@ -166,3 +166,6 @@ h1{font-size:50px;line-height:1.05}#hc{padding-top:calc(24px + env(safe-area-ins
 .hp.sh{border-radius:8px;outline:3px solid #8fa8ff;outline-offset:1px}.hp.sh i{background:#8fa8ff!important}
 .rg{grid-template-columns:repeat(6,1fr)!important}.rg .rc{grid-column:span 2}.rg .rc:nth-child(4){grid-column:2/span 2}
 .mkc em{white-space:normal}
+
+/* Safariの勝手なズームを防ぐ: 縦横のスクロールだけ許し、2回タップと2本指の拡大は止める */
+*{touch-action:pan-x pan-y}#cv,#hand{touch-action:none}
