@@ -1,7 +1,7 @@
 /* ===== ルールとデータ。SK / GEAR / REL / CLS の並び順は合言葉の番号なので、追加は必ず末尾へ（技40・装備40・遺品30・職業32まで） ===== */
 var R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), pick=a=>a[Math.floor(R()*a.length)], fl=Math.floor;
 var LAST=18;
-const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.4,ghf:.85,gpf:.43,rest2:.5};
+const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.19,ghf:.62,gpf:.17,gev:.35,gpa:.4,gst:.5,rest2:.5};
 const FLOOR=['地下墓地','血の礼拝堂','災いの底','奈落'],QN=['','並','希少','秘宝','伝説','深淵'];
 const floorOf=r=>Math.min(2,fl((r-1)/6)),posOf=r=>(r-1)%6;
 
@@ -90,7 +90,7 @@ const SK=[
 ];
 /* 気力の値段。書いていないものは1 */
 const COSTS={r_bet:0,r_pay:2,a_way:2,expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
-const EN=3,SKMAX=5,costOf=i=>COSTS[i]??1,en=(G,u,n)=>{if(u!==G.p)return;u.en=Math.max(0,(u.en??EN)+n);if(G.e)ev(G,'en',u,u.en,n)};
+const EN=3,SKMAX=5,costOf=i=>COSTS[i]??1,en=(G,u,n)=>{if(u!==G.p){if(u.ghost)u.en=Math.max(0,(u.en??EN)+n);return}u.en=Math.max(0,(u.en??EN)+n);if(G.e)ev(G,'en',u,u.en,n)};
 /* いま払う気力。「連なる歩み」の割引と、すべて使う技を見る。enMax=毎ターンもらえる気力 */
 const ecost=(u,i)=>i=='allout'?Math.max(1,u.en??EN):Math.max(0,costOf(i)-(u.disc||0)),enMax=u=>EN+stat(u,'enmax')+(u.enb||0);
 /* ひび: 受けるダメージが増える。自分の番のはじめに1減る */
@@ -333,15 +333,17 @@ function unit(o){return Object.assign({pow:1,gold:0,gear:[],rel:{},sk:[],cd:{}},
 function fresh(){return{poison:0,burn:0,block:0,evade:0,rage:0,weak:0,charge:0,stun:0,imm:0,first:true,took:0,edge:0,kburn:0,merc:0,counter:0,kept:0,prev:'',brace:0,open:0,mir:0,amp:1,dealt:0,en:EN,enx:0,used:[],lastT:[],enb:0,disc:0,cc:null,xn:0,crk:0,fwall:0,tt:0,q:[],cyc:0}}
 /* 効果の倍率。きたえた技の守り・毒・炎も伸びる */
 const ampBy=(G,t)=>G.e?foeOf(G,t).amp||1:1;
-function poison(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'pplus');t.poison+=n;ev(G,'st',t,n,'毒')}
-function burn(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'bplus');t.burn+=n;ev(G,'st',t,n,'炎')}
+/* 亡霊は1ターンに何度も技を使うので、毒と炎は半分にする */
+const dim=(G,t,n)=>t===G.p&&G.e?.ghost&&n>0?Math.max(1,Math.round(n*TUNE.gst)):n;
+function poison(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'pplus');n=dim(G,t,n);t.poison+=n;ev(G,'st',t,n,'毒')}
+function burn(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'bplus');n=dim(G,t,n);t.burn+=n;ev(G,'st',t,n,'炎')}
 function curse(G,u,n){u.curse+=n;ev(G,'st',u,n,'呪い');fire(G,u,'cursed',n)}
 function block(G,u,n){if(stat(u,'nob'))return;n*=u.amp||1;u.block+=Math.round(n);ev(G,'blk',u,Math.round(n))}
 function gold(G,u,n){if(n>0)n=Math.round(n*(1+stat(u,'greed')));u.gold+=n;if(G.e&&n>0)ev(G,'gold',u,n)}
 function stun(G,t){if(t.imm>0)say(G,`${t.n}は動じない`);else{t.stun=1;say(G,`${t.n}は1回休み`)}}
 function cds(u,n){for(const k in u.cd)u.cd[k]=Math.max(0,u.cd[k]-n)}
-function heal(G,u,v){if(G.scene=='battle'&&G.e?.hp>0&&stat(u,'noheal'))return;v*=u.amp||1;if(u===G.p&&hot(G,9))v*=.7;if(items(u).some(i=>i[0].half))v/=2;v=Math.min(u.max-u.hp,Math.round(v));if(v>0){u.hp+=v;ev(G,'heal',u,v)}}
-function pay(G,u,p){p*=1-Math.min(.8,stat(u,'thrift'));let v=Math.min(u.hp-1,Math.ceil(u.max*p));u.hp-=v;ev(G,'pay',u,v);fire(G,u,'pay',v)}
+function heal(G,u,v){if(G.scene=='battle'&&G.e?.hp>0&&stat(u,'noheal'))return;v*=u.amp||1;if(u===G.p&&hot(G,9))v*=.7;if(items(u).some(i=>i[0].half))v/=2;if(u.ghost)v*=TUNE.gev;v=Math.min(u.max-u.hp,Math.round(v));if(v>0){u.hp+=v;ev(G,'heal',u,v)}}
+function pay(G,u,p){p*=1-Math.min(.8,stat(u,'thrift'));if(u.ghost)p*=TUNE.gev;let v=Math.min(u.hp-1,Math.ceil(u.max*p));u.hp-=v;ev(G,'pay',u,v);fire(G,u,'pay',v)}
 /* 死ぬか、身代わり人形で耐えるか。耐えたら true */
 function slay(G,t,why){if(t.rel.doll>0){t.rel.doll--;t.hp=Math.ceil(t.max*.25);say(G,`身代わり人形がくだけ、${t.n}は踏みとどまった`);return true}t.hp=0;if(t===G.p)G.cause=why;return false}
 /* もろ刃: 大きな力と引きかえの弱み。持つほど主にも深く通り、かわりに「1ターンに受ける痛みの上限」がなくなる */
@@ -383,7 +385,7 @@ function cast(G,u,id,rep){
   if(s.b&&t.mir&&u.hp>0){let w=lose(G,u,t.pow*15,`${t.n}の反射`);ev(G,'dmg',u,w,'反射')}
   if(s.f&&u.hp>0){u.amp=1+.25*upOf(u,id);s.f(G,u,t,sum);u.amp=1}
   if(!rep&&t.hp>0&&u.hp>0&&R()<Math.min(.75,stat(u,'again')))cast(G,u,id,1)}
-function use(G,u,id){G.chain=0;if(u===G.p){u.lk=linkOf(u,id);if(u.lk){ev(G,'lk',u,u.lk,linkMul(u));G.lkm=Math.max(G.lkm||0,u.lk)}}cast(G,u,id);u.prev=id;let c=SKi[id].cd;if(c>1)c-=Math.min(1,stat(u,'quick'));if(c>1&&upOf(u,id)&&!SKi[id].b)c--;if(c)u.cd[id]=c+1}
+function use(G,u,id){G.chain=0;if(u===G.p||u.ghost){u.lk=linkOf(u,id);if(u.lk&&u===G.p){ev(G,'lk',u,u.lk,linkMul(u));G.lkm=Math.max(G.lkm||0,u.lk)}}cast(G,u,id);u.prev=id;let c=SKi[id].cd;if(c>1)c-=Math.min(1,stat(u,'quick'));if(c>1&&upOf(u,id)&&!SKi[id].b)c--;if(c)u.cd[id]=c+1}
 /* 敵は待ち時間だけ、自分は気力と「1ターンに1回」も見る */
 function ready(u,me){if(!me){let a=u.sk.filter(i=>!(u.cd[i]>0));return a.length?a:['punch']}
   let ok=i=>!(u.cd[i]>0)&&!(u.used||[]).includes(i),a=u.sk.filter(i=>ok(i)&&ecost(u,i)<=(u.en??EN));if(!u.sk.some(ok)&&ok('punch')&&u.en>0)a.push('punch');return[...a,'brace']}
@@ -399,17 +401,30 @@ function begin(G,u){
 const CYC={golem:[[['e_crack','b_raise','b_slam'],['e_flurry','b_raise','b_slam'],['e_guard','e_chain','b_raise','b_slam']]],
 priest:[[['b_mirror','e_drain','b_rite'],['e_bind','b_mirror','b_rite'],['b_mirror','e_cry','e_flurry','b_rite']]],
 utsuro:[[['e_crack','b_maw','b_eat','b_mirror'],['b_mirror','e_seal','b_maw','b_eat'],['e_bind','b_rite','b_maw','b_eat']],[['e_king','b_maw','b_eat','b_mirror'],['b_rite','e_chain','b_maw','b_eat'],['b_mirror','e_seal','b_maw','b_eat','e_king']]],
-core:[[['e_king','b_maw','b_eat','b_mirror'],['b_rite','b_maw','b_eat','e_seal']],[['b_mirror','e_king','b_maw','b_eat'],['b_rite','b_maw','b_eat','e_king']]],
-ghost:[[['','','b_maw','b_eat'],['','b_mirror','','b_maw','b_eat']]]};
+core:[[['e_king','b_maw','b_eat','b_mirror'],['b_rite','b_maw','b_eat','e_seal']],[['b_mirror','e_king','b_maw','b_eat'],['b_rite','b_maw','b_eat','e_king']]]};
 const RITE=.09;
 function plan(G){let u=G.e;if(u.doom==1){u.next='e_exec';return}
-  let C=CYC[u.ghost?'ghost':u.id];if(C){if(!u.q?.length){if(u.cyc)u.rage++;u.cyc=1;let L=C[u.awake&&C[1]?1:0],j;do j=ri(0,L.length-1);while(L.length>1&&j===u.lastq);u.lastq=j;u.q=[...L[j]]}let x=u.q.shift();if(x){u.next=x;u.dealt=0;return}}
+  if(u.ghost){u.plan=ghostPlan(G);u.next=u.plan[0]||'punch';return}
+  let C=CYC[u.id];if(C){if(!u.q?.length){if(u.cyc)u.rage++;u.cyc=1;let L=C[u.awake&&C[1]?1:0],j;do j=ri(0,L.length-1);while(L.length>1&&j===u.lastq);u.lastq=j;u.q=[...L[j]]}let x=u.q.shift();if(x){u.next=x;u.dealt=0;return}}
   else if(u.q?.length){u.next=u.q.shift();return}
   let a=ready(u).filter((i,_,l)=>l.length<2||!/^(rally|surge|focus|furnace|highs|oath|omen|stride|probe)$/.test(i));if(!a.length)a=['punch'];if(G.turn<2)a=a.filter(i=>i!='e_bind').concat(a.length<2?a:[]);
   if(u.hp>u.max*.7)a=a.filter(i=>!['purge','breath'].includes(i));
   if(!G.p.burn)a=a.filter(i=>i!='blaze');if(G.p.poison<3)a=a.filter(i=>i!='pop');if(u.gold<20)a=a.filter(i=>i!='bribe'&&i!='merc');if(G.p.burn<4)a=a.filter(i=>i!='burst');if(u.curse<3)a=a.filter(i=>i!='hexthrow');
   if(!a.length)a=['punch'];
   let big=a.filter(i=>SKi[i].cd>0);u.next=big.length&&R()<.65?pick(big):pick(a)}
+/* ---- 亡霊の番 ---- その人の技を、その人の気力で、遊ぶ人と同じ決まりでつなぐ。余った気力では身がまえる */
+function ghostReady(u){u.en=Math.max(1,enMax(u)+(u.enx||0));u.enx=0;u.disc=0;u.lk=0;u.exp=0;u.used=[]}
+function ghostUse(G,id){let u=G.e;if(u.hp<=0||G.p.hp<=0||u.cd[id]>0||(u.used||[]).includes(id))return false;let c=ecost(u,id);if(c>u.en)return false;u.cc=c;u.xn=id=='allout'?u.en:0;u.en-=c;u.disc=0;use(G,u,id);u.cc=null;u.xn=0;u.used.push(id);if(R()<Math.min(.6,stat(u,'extra')))en(G,u,1);return true}
+function ghostTurn(G){let u=G.e;for(const id of u.plan?.length?u.plan:['punch'])ghostUse(G,id);if(u.hp>0&&G.p.hp>0){if(u.en>0){u.brace=Math.min(3,u.en);if(G.ev)ev(G,'use',u,'身がまえる','brace')}else fire(G,u,'empty')}u.lk=0;u.exp=0}
+/* つなぎ方をいくつか頭の中で試し、よいものを選ぶ。本気になると、よく考える */
+function ghostPlan(G){let best=[],bs=-1e9,n=G.e.awake?10:4,src={...G,log:[],ev:[],seen:[],ghost:null,opts:null,ab:G.ab&&{t:G.ab.t}};
+  for(let k=0;k<n;k++){let H=structuredClone(src),u=H.e,p=H.p,seq=[];p.block=0;p.brace=0;p.took=0;cds(u,1);ghostReady(u);let h0=u.hp,p0=p.hp;
+    for(let j=0;j<8&&u.hp>0&&p.hp>0;j++){let a=u.sk.filter(i=>!(u.cd[i]>0)&&!u.used.includes(i)&&ecost(u,i)<=u.en);if(!a.length){if(!seq.length&&!u.used.includes('punch')&&u.en>0)a=['punch'];else break}let id=pick(a);if(!ghostUse(H,id))break;seq.push(id)}
+    let v=Math.min(1.2,(p0-p.hp)/p.max)*1.3+(u.hp-h0)/u.max*1.5+((p.poison-G.p.poison)*.05+(p.burn-G.p.burn)*.035)*u.pow+(u.block/p.max)*.25+(u.rage-G.e.rage)*.04+(u.charge?.15:0)+(u.evade?.12:0)+(p.stun?.3:0)+u.en*.05+R()*.12;
+    if(v>bs){bs=v;best=seq}}
+  return best}
+/* 画面の予告に使う、次の番の痛みの見こみ（brace=身がまえる気力） */
+function ghostHit(G,brace){let a=0,N=6;for(let k=0;k<N;k++){let H=structuredClone({...G,log:[],ev:[],seen:[],ghost:null,opts:null,ab:G.ab&&{t:G.ab.t}}),p=H.p,h=p.hp;p.brace=brace;if(p.rel.doll)p.rel.doll=0;cds(H.e,1);ghostReady(H.e);ghostTurn(H);a+=h-Math.max(0,p.hp)}return Math.round(a/N)}
 /* 技を使う。気力か打てる技がなくなると、残りの気力で身がまえて敵の番になる */
 function act(G,id){let p=G.p;p.en??=EN;
   if(G.scene!='battle'||!ready(p,1).includes(id))return;G.ev=[];
@@ -419,12 +434,12 @@ function act(G,id){let p=G.p;p.en??=EN;
   if(p.en>0){let k=stat(p,'keepen');if(k)block(G,p,k*p.en*p.pow);if(stat(p,'carry'))p.enx=(p.enx||0)+1;p.brace=Math.min(3,p.en);if(id=='brace')G.br=(G.br||0)+1;ev(G,'use',p,'身がまえる','brace');ev(G,'blk',p,0)}else fire(G,p,'empty');p.en=0;foeTurn(G)}
 function foeTurn(G){
   for(let k=0;k<4;k++){let e=G.e,big=e.boss||e.ghost;
-    G.turn++;if(G.turn>(big?12:5)){e.rage++;if(G.turn==(big?13:6))say(G,big?'地の底でウツロがうめく。敵の怒りが増しつづける':`${e.n}がいらだっている。怒りが増しつづける`)}
+    G.turn++;if(G.turn>(big?12:5)){e.rage++;if(G.turn==(big?13:6))say(G,e.ghost?`${whoOf(G).name}の息が、荒くなっていく。怒りが増しつづける`:big?'地の底でウツロがうめく。敵の怒りが増しつづける':`${e.n}がいらだっている。怒りが増しつづける`)}
     if(G.ab&&G.ab.t>=5&&G.turn>10)e.rage++;
-    if(begin(G,e)){use(G,e,e.next);if(e.doom>1)e.doom--}else if(e.hp>0&&e.q?.length&&/^(b_raise|b_maw|e_wind)$/.test(e.next)){e.q.shift();say(G,'大技の構えがくずれた')}
+    if(begin(G,e)){if(e.ghost){ghostReady(e);ghostTurn(G)}else use(G,e,e.next);if(e.doom>1)e.doom--}else if(e.hp>0&&e.q?.length&&/^(b_raise|b_maw|e_wind)$/.test(e.next)){e.q.shift();say(G,'大技の構えがくずれた')}
     if(over(G))return;e.tt=0;
-    if(e.fin&&!e.awake&&e.hp<=e.max/2){e.awake=1;e.q=[];ev(G,'wake',e);e.rage+=TUNE.wake;e.weak=0;if(!e.sk.includes('e_king'))e.sk.push('e_king');
-      say(G,e.ghost?`${whoOf(G).name}の体から、黒いものがあふれ出した！`:e.id=='core'?'輪が、内側へひらいた！':'ウツロの眼が、すべてひらいた！')}
+    if(e.fin&&!e.awake&&e.hp<=e.max/2){e.awake=1;e.q=[];ev(G,'wake',e);e.rage+=e.ghost?2:TUNE.wake;e.weak=0;if(!e.ghost&&!e.sk.includes('e_king'))e.sk.push('e_king');
+      say(G,e.ghost?`${whoOf(G).name}が、本気を出した！`:e.id=='core'?'輪が、内側へひらいた！':'ウツロの眼が、すべてひらいた！')}
     plan(G);chatter(G);
     if(begin(G,G.p))return;
     if(over(G))return}}
@@ -513,7 +528,7 @@ function lines(g){let w=(g.will||'').trim();if(!w)return HUSH;let l=w.match(/[^�
 const whoOf=G=>G.ab?G.ab.list[G.ab.i]:G.ghost;
 function talk(G){let e=G.e,l=lines(whoOf(G));e.ti=(e.ti??0)+1;ev(G,'talk',e,l[e.ti%l.length])}
 function chatter(G){let e=G.e;if(!e.ghost||e.hp<=0||G.p.hp<=0)return;e.tk??={};let on=(k,c)=>{if(c&&!e.tk[k]){e.tk[k]=1;return true}};
-  if(on('low',e.hp<=e.max*.25)||on('half',e.hp<=e.max*.5)||on('you',G.p.hp<=G.p.max*.3)||on('maw',e.next=='b_maw')||G.turn%5==0)talk(G)}
+  if(on('low',e.hp<=e.max*.25)||on('half',e.hp<=e.max*.5)||on('you',G.p.hp<=G.p.max*.3)||G.turn%5==0)talk(G)}
 function wraith(G,g,h,pw,o){let z=o.ab?score(g):1,lack=1-z,gear=[...g.gear],k=0;
   while(o.ab&&gear.length<3+(lack>.55?1:0)&&k<INVADE.length){let i=INVADE[(k+++g.cls)%INVADE.length];if(!gear.includes(i))gear.push(i)}
   h=Math.round(h*(1+lack*.5));let u=unit({id:'ghost',tr:CLS[g.cls].id,cls:g.cls,skin:g.skin||'',n:g.name+'の亡霊',hp:h,max:h,base:h,pow:pw*(1+lack*.4),sk:[...g.sk],gear,gold:60,ghost:true,mem:5,inv:lack,up:{...g.up},...o});
@@ -525,7 +540,7 @@ function boss(G){let r=G.room,fin=r==LAST,h=hpAt(r)*(fin?TUNE.boss:TUNE.mid),pw=
   let b=BOSS[floorOf(r)];h=Math.round(h*b.hp);return unit({id:b.id,n:fin&&G.cls==HOLLOW?'ウツロの抜け殻':b.n,hp:h,max:h,pow:pw*TUNE.bp,sk:[...b.sk],boss:true,fin:fin?1:0,wise:fin?1:0})}
 /* 災禍ウツロの第二形態: 封じて取りこまれた友達の姿になる */
 function phase2(G){let g=G.ghost,r=G.room,[a,b]=bodyOf(g),p=G.p;G.ph=1;G.log.push('ghost');p.hp=Math.min(p.max,p.hp+Math.round(p.max*TUNE.rest2));ev(G,'phase',p);
-  battle(G,wraith(G,g,hpAt(r)*TUNE.boss*TUNE.ghf*1.075**(g.st-8)*a,powAt(r)*TUNE.gpf*1.04**(g.st-8)*b,{fin:1,wise:1,friend:1}))}
+  battle(G,wraith(G,g,hpAt(r)*TUNE.boss*TUNE.ghf*1.075**(g.st-8)*a,powAt(r)*TUNE.gpf*1.04**(g.st-8)*b,{fin:1,friend:1}))}
 /* ---- 奈落の連戦 ---- */
 const NEED=3,MOST=5;
 /* 段階ごとに、敵が強くなり決まりごとが増える */
@@ -543,7 +558,7 @@ const ABR=3;
 function abyssStart(G,list,tier){G.ab={t:tier||1,list:abyssList(list).sort((a,b)=>score(a)-score(b)),i:0,s:0};G.sealed=true;G.evt=null;G.next=null;G.p.hp=Math.min(G.p.max,G.p.hp+Math.round(G.p.max*.6));abyssNext(G)}
 function abyssNext(G){G.ab.s??=ABR;let{list,i,t}=G.ab,n=list.length,H=tierHp(t),W=tierPow(t),rg=t>=4?3:0;G.ev=[];
   if(G.ab.s<ABR){let k=++G.ab.s;G.e=null;G.scene='route';G.doors=(k==1?['fight','elite']:k==2?['elite',R()<.5?'chest':'event']:['rest','shop']).sort(()=>R()-.5);return}
-  if(i<n){let h=hpAt(LAST)*TUNE.ab*TUNE.abw*(.8+.14*i)*H;G.log.push('ghost');let u=wraith(G,list[i],h,powAt(LAST)*(.52+.04*i)*W,{ab:1,awake:1,rage:1+rg});if(t>=2)u.gear.push(INVADE.find(g=>!u.gear.includes(g))||'plate');return battle(G,u)}
+  if(i<n){let h=hpAt(LAST)*TUNE.ab*TUNE.abw*(.8+.14*i)*H;G.log.push('ghost');let u=wraith(G,list[i],h,powAt(LAST)*(.52+.04*i)*W*TUNE.gpa,{ab:1,awake:1,rage:1+rg});if(t>=2)u.gear.push(INVADE.find(g=>!u.gear.includes(g))||'plate');return battle(G,u)}
   let h=Math.round(hpAt(LAST)*TUNE.ab*TUNE.abc*(1.7+.12*n)*H),sk=['e_king','e_seal',...list.map(g=>g.sk.at(-1))];G.log.push('core');
   battle(G,unit({id:'core',n:'ウツロの真核',hp:h,max:h,pow:powAt(LAST)*.85*TUNE.abq*W,rage:rg,sk:[...new Set(sk)],gold:60,boss:true,fin:1,ab:1,wise:1}))}
 function battle(G,e){G.e=e;
