@@ -1,0 +1,7 @@
+{
+  "name": "uchuneko",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "python3 build.py", "sim": "node sim.mjs '{\"p\":3}' 40"},
+  "dependencies": {"@fontsource/zen-maru-gothic": "^6.0.1", "esbuild": "^0.28.2", "peerjs": "^1.5.5", "three": "^0.188.0"}
+}
