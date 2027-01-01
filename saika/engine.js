@@ -280,6 +280,8 @@ const CLS=[
 {id:'hollow',n:'ウツロ',secret:1,pw:.9,hp:80,sk:['h_eat','h_eyes','h_grin'],d:'災禍そのもの。倒した者を、取り込んでいく',td:'敵を倒すたび、影を1つ取り込む（15まで）。影1つにつきダメージ+3%',mem:'影',tr:{end:(G,u)=>{u.mem=Math.min(15,(u.mem||0)+1)},add:u=>(u.mem||0)*.03}}
 ];
 const HOLLOW=CLS.length-1;
+/* 5段階の目安（職業の並び順）。体力・火力・瞬発は、はじめの技だけで同じ的を打って測った値。守り・搦め手は、技と特性の中身から */
+const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','31143','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443'];
 /* f=階層 */
 const FOES=[
 {id:'bones',f:0,n:'骸骨兵',hp:.95,sk:['e_bite','e_guard','e_wind']},{id:'rat',f:0,n:'墓荒らしの大ねずみ',hp:.85,sk:['e_bite','e_steal','e_crack']},
@@ -588,40 +590,43 @@ const shuf=l=>{l=[...l];for(let i=l.length-1;i>0;i--){let j=ri(0,i);[l[i],l[j]]=
 const NUM=['一','二','三','四','五','六'];
 /* 本当とうそ: 1人（1杯）に1つずつ文がある。文は答えaで真偽が決まり、ほかの文の真偽に触れるものもある */
 function truth(n,N,W,lv){for(let t=0;t<4000;t++){let want=ri(0,n-1),M=lv?ri(1,Math.min(2,n-2)):ri(0,1),meta=shuf([...Array(n).keys()]).slice(0,M),st=[];
-    for(let i=0;i<n;i++){if(meta.includes(i)){let l=[...Array(n).keys()].filter(j=>j!=i&&!meta.includes(j)),j=pick(l),y=R()<.4;st.push({t:W.meta(N[j],y),k:'m'+j+y,f:a=>st[j].f(a)==y});continue}
-      let k=R(),x=ri(0,n-1);if(k<.3)st.push({t:x==i?W.me:W.is(N[x]),k:'i'+x,f:a=>a==x});else if(k<.68)st.push({t:x==i?W.notme:W.not(N[x]),k:'n'+x,f:a=>a!=x});else{let y=(x+ri(1,n-1))%n,[p,q]=[x,y].sort((a,b)=>a-b);st.push({t:W.or(N[p],N[q]),k:'o'+p+q,f:a=>a==p||a==q})}}
+    for(let i=0;i<n;i++){if(meta.includes(i)){let l=[...Array(n).keys()].filter(j=>j!=i&&!meta.includes(j)),j=pick(l),y=R()<.4;st.push({z:['m',j,+y],t:W.meta(N[j],y),k:'m'+j+y,f:a=>st[j].f(a)==y});continue}
+      let k=R(),x=ri(0,n-1);if(k<.3)st.push({z:['i',x],t:x==i?W.me:W.is(N[x]),k:'i'+x,f:a=>a==x});else if(k<.68)st.push({z:['n',x],t:x==i?W.notme:W.not(N[x]),k:'n'+x,f:a=>a!=x});else{let y=(x+ri(1,n-1))%n,[p,q]=[x,y].sort((a,b)=>a-b);st.push({z:['o',p,q],t:W.or(N[p],N[q]),k:'o'+p+q,f:a=>a==p||a==q})}}
     if(new Set(st.map(x=>x.k)).size<n)continue;
-    let T=a=>st.map(x=>x.f(a)),cnt=a=>T(a).filter(Boolean).length,k=ri(1,n-1),rule=pick([{t:W.k(k),ok:a=>cnt(a)==k},{t:W.k(k),ok:a=>cnt(a)==k},{t:W.only1,ok:a=>cnt(a)==1&&T(a)[a]},{t:W.only0,ok:a=>cnt(a)==n-1&&!T(a)[a]}]),ok=[...Array(n).keys()].filter(rule.ok);
+    let T=a=>st.map(x=>x.f(a)),cnt=a=>T(a).filter(Boolean).length,k=ri(1,n-1),rule=pick([{z:k,t:W.k(k),ok:a=>cnt(a)==k},{z:k,t:W.k(k),ok:a=>cnt(a)==k},{z:'1',t:W.only1,ok:a=>cnt(a)==1&&T(a)[a]},{z:'0',t:W.only0,ok:a=>cnt(a)==n-1&&!T(a)[a]}]),ok=[...Array(n).keys()].filter(rule.ok);
     if(ok.length!=1||ok[0]!=want)continue;
     /* 名前の出た回数を数えるだけで当たる問題は捨てる */
     let men=N.map((x,i)=>st.filter((y,j)=>y.t.includes(x)||(j==i&&[W.me,W.notme].includes(y.t))).length),rank=men.filter(c=>c==men[want]).length;if(rank<2&&R()<.5)continue;
     let li=a=>{let l=T(a).map((b,i)=>b?N[i]:0).filter(Boolean);return l.length?l.join('・'):'なし'};
-    return{rule:rule.t,o:st.map((x,i)=>[N[i],x.t]),a:want,why:N.map((x,i)=>`正解は${N[want]}。このとき${W.v}は「${li(want)}」で、決まりに合う。\n${x}が答えだとすると「${li(i)}」になり、「${rule.t}」と合わない。`)}}}
+    return{v:{N,st:st.map(x=>x.z),r:rule.z,rt:rule.t},rule:rule.t,o:st.map((x,i)=>[N[i],x.t]),a:want,why:N.map((x,i)=>`正解は${N[want]}。このとき${W.v}は「${li(want)}」で、決まりに合う。\n${x}が答えだとすると「${li(i)}」になり、「${rule.t}」と合わない。`)}}}
 const CUPW={v:'本当の碑文',is:x=>`生は${x}の杯`,not:x=>`${x}の杯は死`,me:'この杯が生',notme:'この杯は死',or:(x,y)=>`生は${x}か${y}`,meta:(x,y)=>`${x}の碑文は${y?'本当':'うそ'}`,k:k=>`本当の碑文は、${k}つだけ。`,only1:'本当の碑文は、生の杯のものだけ。',only0:'うその碑文は、生の杯のものだけ。'};
 const WITW={v:'本当のことを言っている者',is:x=>`裏切り者は${x}だ`,not:x=>`${x}は裏切っていない`,me:'わたしが裏切った',notme:'わたしは裏切っていない',or:(x,y)=>`${x}か${y}が裏切った`,meta:(x,y)=>`${x}は${y?'本当のことを言っている':'うそをついている'}`,k:k=>`本当のことを言っているのは、${k}人だけ。`,only1:'本当のことを言っているのは、裏切り者だけ。',only0:'うそをついているのは、裏切り者だけ。'};
 /* 棺の並び: 手がかりはすべて本当。王の位置だけが1つに決まる */
 const perms=l=>l.length<2?[l]:l.flatMap((x,i)=>perms([...l.slice(0,i),...l.slice(i+1)]).map(p=>[x,...p]));
-function coffins(n){const P=['王','王妃','騎士','司祭','道化'].slice(0,n),A=perms([...Array(n).keys()]),at=(p,x)=>p.indexOf(x);for(;;){let sol=pick(A),C=[];
-    for(let x=0;x<n;x++){C.push([`${P[x]}は、端にいない`,p=>at(p,x)>0&&at(p,x)<n-1,x]);C.push([`${P[x]}は、どちらかの端にいる`,p=>at(p,x)==0||at(p,x)==n-1,x]);for(let i=0;i<n;i++)if(x)C.push([`左から${i+1}番目は、${P[x]}ではない`,p=>p[i]!=x,x]);
-      for(let y=0;y<n;y++)if(x!=y){C.push([`${P[x]}は、${P[y]}より左にいる`,p=>at(p,x)<at(p,y),x,y]);C.push([`${P[x]}は、${P[y]}のすぐ右にいる`,p=>at(p,x)==at(p,y)+1,x,y]);if(x<y){C.push([`${P[x]}と${P[y]}は、隣どうし`,p=>Math.abs(at(p,x)-at(p,y))==1,x,y]);C.push([`${P[x]}と${P[y]}は、隣どうしではない`,p=>Math.abs(at(p,x)-at(p,y))>1,x,y])}}}
+function coffins(n){const P=['王','王妃','騎士','司祭','道化'].slice(0,n),A=perms([...Array(n).keys()]),at=(p,x)=>p.indexOf(x);for(;;){let sol=pick(A),C=[],put=(q,z)=>{q.z=z;C.push(q)};
+    for(let x=0;x<n;x++){put([`${P[x]}は、端にいない`,p=>at(p,x)>0&&at(p,x)<n-1,x],'in');put([`${P[x]}は、どちらかの端にいる`,p=>at(p,x)==0||at(p,x)==n-1,x],'end');for(let i=0;i<n;i++)if(x)put([`左から${i+1}番目は、${P[x]}ではない`,p=>p[i]!=x,x],'no'+i);
+      for(let y=0;y<n;y++)if(x!=y){put([`${P[x]}は、${P[y]}より左にいる`,p=>at(p,x)<at(p,y),x,y],'lt');put([`${P[x]}は、${P[y]}のすぐ右にいる`,p=>at(p,x)==at(p,y)+1,x,y],'nx');if(x<y){put([`${P[x]}と${P[y]}は、隣どうし`,p=>Math.abs(at(p,x)-at(p,y))==1,x,y],'ad');put([`${P[x]}と${P[y]}は、隣どうしではない`,p=>Math.abs(at(p,x)-at(p,y))>1,x,y],'na')}}}
     let kings=c=>new Set(A.filter(p=>c.every(q=>q[1](p))).map(p=>at(p,0))),use=[];for(let q of shuf(C.filter(q=>q[1](sol)))){use.push(q);if(kings(use).size==1)break}
     for(let q of[...use])if(kings(use.filter(z=>z!=q)).size==1)use=use.filter(z=>z!=q);
     let direct=use.filter(q=>q.slice(2).includes(0)).length;if(kings(use).size!=1||use.length<3||use.length>4||direct>2)continue;
-    let a=at(sol,0),ex=A.find(p=>use.every(q=>q[1](p)));return{x:'棺が'+NUM[n-1]+'つ、横にならんでいる。中にいるのは、'+P.join('・')+'。\n'+use.map(q=>'・'+q[0]).join('\n')+'\n王の棺だけが、宝を抱いている。',o:[...Array(n)].map((_,i)=>[`左から${i+1}番目`,'']),a,why:[...Array(n)].map((_,i)=>`正解は左から${a+1}番目。たとえば「${ex.map(x=>P[x]).join('・')}」の順なら、すべての手がかりに合う。\n王が左から${i+1}番目だと、残りをどう並べても、手がかりのどれかに合わない。`)}}}
+    let a=at(sol,0),ex=A.find(p=>use.every(q=>q[1](p)));return{v:{N:P,n,c:use.map(q=>[q.z,q[2],q[3]??-1,q[0]])},x:'棺が'+NUM[n-1]+'つ、横にならんでいる。中にいるのは、'+P.join('・')+'。\n'+use.map(q=>'・'+q[0]).join('\n')+'\n王の棺だけが、宝を抱いている。',o:[...Array(n)].map((_,i)=>[`左から${i+1}番目`,'']),a,why:[...Array(n)].map((_,i)=>`正解は左から${a+1}番目。たとえば「${ex.map(x=>P[x]).join('・')}」の順なら、すべての手がかりに合う。\n王が左から${i+1}番目だと、残りをどう並べても、手がかりのどれかに合わない。`)}}}
 /* 頭蓋の天秤: 1つだけ重さがちがう（重いか軽いかは分からない） */
 function weigh(n){for(;;){let o=ri(0,n-1),h=R()<.5?1:-1,W=[],res=(w,o,h)=>w[0].includes(o)?h:w[1].includes(o)?-h:0,k=ri(2,3);for(let i=0;i<k;i++){let z=ri(1,Math.floor(n/2)),l=shuf([...Array(n).keys()]);W.push([l.slice(0,z).sort(),l.slice(z,z*2).sort()])}
     let R0=W.map(w=>res(w,o,h)),fit=(x,g)=>W.every((w,i)=>res(w,x,g)==R0[i]),ok=[...Array(n).keys()].filter(x=>fit(x,1)||fit(x,-1));if(ok.length!=1||R0.filter(Boolean).length<(k>2?2:1)||new Set(W.map(String)).size<k)continue;
     let L=l=>l.map(x=>NUM[x]).join('・'),bad=(x,g)=>W.findIndex((w,i)=>res(w,x,g)!=R0[i])+1,hv=fit(o,1)&&fit(o,-1)?'':fit(o,1)?'（重い）':'（軽い）';
-    return{x:`頭蓋が${NUM[n-1]}つ。1つだけ、重さがちがう。重いのか軽いのかは、分からない。＞は左が重い、＝はつりあう。\n`+W.map((w,i)=>`${i+1}回目：${L(w[0])}　${R0[i]>0?'＞':R0[i]<0?'＜':'＝'}　${L(w[1])}`).join('\n')+'\n重さのちがう頭蓋だけが、空ではない。',o:[...Array(n)].map((_,i)=>[`頭蓋${NUM[i]}`,'']),a:o,why:[...Array(n)].map((_,i)=>`正解は頭蓋${NUM[o]}${hv}。\n頭蓋${NUM[i]}が重いなら${bad(i,1)}回目、軽いなら${bad(i,-1)}回目の結果と合わない。`)}}}
+    return{v:{n,w:W.map((w,i)=>[w[0],w[1],R0[i]])},x:`頭蓋が${NUM[n-1]}つ。1つだけ、重さがちがう。重いのか軽いのかは、分からない。＞は左が重い、＝はつりあう。\n`+W.map((w,i)=>`${i+1}回目：${L(w[0])}　${R0[i]>0?'＞':R0[i]<0?'＜':'＝'}　${L(w[1])}`).join('\n')+'\n重さのちがう頭蓋だけが、空ではない。',o:[...Array(n)].map((_,i)=>[`頭蓋${NUM[i]}`,'']),a:o,why:[...Array(n)].map((_,i)=>`正解は頭蓋${NUM[o]}${hv}。\n頭蓋${NUM[i]}が重いなら${bad(i,1)}回目、軽いなら${bad(i,-1)}回目の結果と合わない。`)}}}
 /* 印の錠: 前に挑んだ者の跡から、正しい並びを当てる。選択肢はどれも、手がかりの1つには合う */
 function lock(n,m){const Y=['月','星','炎','骨','眼'];for(let t=0;;t++){let g=()=>shuf(Y).slice(0,m),hit=(a,b)=>a.filter((x,i)=>x==b[i]).length,near=(a,b)=>a.filter(x=>b.includes(x)).length-hit(a,b),sol=g(),k=3,T=[...Array(k)].map(g),J=T.map(x=>[hit(x,sol),near(x,sol)]),fit=c=>T.map((x,i)=>hit(x,c)==J[i][0]&&near(x,c)==J[i][1]);
     if(J.some(j=>j[0]==m)||new Set(T.map(String)).size<k)continue;let seen=new Set([String(sol)]),w=[];for(let i=0;i<400&&w.length<n-1;i++){let c=g(),f=fit(c).filter(Boolean).length;if(seen.has(String(c))||f==k||f<1||(w.length<2&&f<2))continue;seen.add(String(c));w.push(c)}if(w.length<n-1)continue;
-    let O=shuf([sol,...w]),a=O.indexOf(sol);return{x:`扉に、${NUM[m-1]}つの印をはめる穴がある。床に、先に挑んだ者たちの跡。\n○は位置も印も正しい数、△は印だけ正しい数。\n`+T.map((x,i)=>`・${x.join('')}　○${J[i][0]}　△${J[i][1]}`).join('\n'),o:O.map(c=>[c.join('・'),'']),a,why:O.map(c=>{let i=fit(c).indexOf(false);return i<0?'':`正解は${sol.join('')}。\n選んだ${c.join('')}が正しいなら、${T[i].join('')}の跡は「○${hit(T[i],c)}　△${near(T[i],c)}」になるはずで、合わない。`})}}}
+    let O=shuf([sol,...w]),a=O.indexOf(sol);return{v:{t:T.map((x,i)=>[x,...J[i]]),o:O},x:`扉に、${NUM[m-1]}つの印をはめる穴がある。床に、先に挑んだ者たちの跡。\n○は位置も印も正しい数、△は印だけ正しい数。\n`+T.map((x,i)=>`・${x.join('')}　○${J[i][0]}　△${J[i][1]}`).join('\n'),o:O.map(c=>[c.join('・'),'']),a,why:O.map(c=>{let i=fit(c).indexOf(false);return i<0?'':`正解は${sol.join('')}。\n選んだ${c.join('')}が正しいなら、${T[i].join('')}の跡は「○${hit(T[i],c)}　△${near(T[i],c)}」になるはずで、合わない。`})}}}
 function riddle(G,id){let v=Math.min(3,floorOf(G.room)+((G.heat||0)>=5?1:0)),q;
   if(id=='cups'){q=truth([3,4,4,5][v],['金','銀','銅','骨','鉄'].slice(0,[3,4,4,5][v]),CUPW,v);q.x='生の杯は1つ。残りは、すべて死の杯。\n'+q.rule;q.o.forEach(o=>{o[0]+='の杯を飲む';o[1]=`碑文「${o[1]}」`})}
   if(id=='witness'){let n=[3,4,4,5][v];q=truth(n,shuf(['騎士','修道女','猟師','道化','商人']).slice(0,n),WITW,v);q.x='仲間を売った裏切り者が、この中に1人いる。名指しすれば、残りの者が礼をくれる。まちがえれば、全員に喰われる。\n'+q.rule;q.o.forEach(o=>{o[0]+='を名指しする';o[1]=`「${o[1]}」`})}
   if(id=='coffin')q=coffins([4,4,5,5][v]);if(id=='scale')q=weigh([4,5,6,6][v]);if(id=='lock')q=lock([4,4,5,6][v],[3,3,4,4][v]);
-  delete q.rule;G.q={id,...q};return G.q}
+  delete q.rule;G.q={id,s:QT[id][v],...q};return G.q}
+/* 制限時間（秒）。階層が深いほど問題も大きくなるので、少しだけ延びる。end=締め切りの時刻。閉じても止まらない */
+const QT={cups:[30,40,40,50],witness:[30,40,40,50],coffin:[40,40,55,55],scale:[30,35,45,45],lock:[30,35,45,50]};
+const quizGo=(G,k=1)=>{let q=quiz(G);if(!q.end)q.end=Date.now()+Math.round(q.s*k)*1000;return q},quizOut=G=>{let q=quiz(G),y='時間切れ。\n'+q.why[q.a?0:1].split('\n')[0],x=deathly(G,RT[q.id][0]+'の刻限に、間に合わなかった');if(x)G.res=x+'\n\n'+y;else{G.lesson=y;G.lt=EVT[q.id].n}};
 const quiz=G=>G.q&&G.q.id==G.evt?G.q:riddle(G,G.evt);
 const RT={cups:['三つの杯','死の杯を飲みほした','生の杯','HPが全回復した。杯の底に、宝が沈んでいる。'],witness:['亡者の証言','亡者たちに喰われた','裏切り者の遺したもの','裏切り者はちりになり、残りの者が道をあけた。'],coffin:['ならんだ棺','棺の中へ引きずりこまれた','王の棺','王は眠ったまま、宝から手をはなした。'],scale:['頭蓋の天秤','空の頭蓋にかみ砕かれた','重さのちがう頭蓋','中に、宝がつまっていた。'],lock:['印の錠','扉の刃に落とされた','印の扉の奥','錠が、ひとつずつ外れていく。']};
 /* 選択肢は6つまで。足りないぶんは出さない（o[5]） */
