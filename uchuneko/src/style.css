@@ -168,4 +168,7 @@ h1{font-size:50px;line-height:1.05}#hc{padding-top:calc(24px + env(safe-area-ins
 .mkc em{white-space:normal}
 
 /* Safariの勝手なズームを防ぐ: 縦横のスクロールだけ許し、2回タップと2本指の拡大は止める */
-*{touch-action:pan-x pan-y}#cv,#hand{touch-action:none}
+html,body{touch-action:pan-x pan-y}button{touch-action:manipulation}#cv,#hand,#hud button{touch-action:none}#lab{isolation:isolate}
+
+/* いまの目標 */
+#aim{justify-self:start;max-width:calc(100% - 76px);background:#fff6dcf2;color:#33204a;border-radius:16px;padding:5px 13px;min-height:36px;display:flex;flex-wrap:wrap;gap:1px 9px;align-items:center;text-align:left;box-shadow:0 0 0 2px #ffc46b,0 3px 14px #0005}#aim[hidden]{display:none}#aim small{font-size:12px;font-weight:900;color:#b4500a}#aim b{font-size:16px;font-weight:900}#aim .cps{justify-content:flex-start}#aim .cps .ok{color:#1f7a4a}#aim .cps .k3 i{background:#e0a800}
