@@ -352,7 +352,9 @@ const cloudReady=(async()=>{if(cloud!='wait')return;const lim=(p,t)=>Promise.rac
 const boot=async d=>{
   /* 端末に記録がないときは、クラウドの返事を少しだけ待つ。オープニングを出しなおしたり、上書きしたりしないため */
   if(!had&&!d?.G&&cloud=='wait'){app.innerHTML='<p class="s" style="margin:auto;text-align:center">記録を読みこんでいます……</p>';await Promise.race([cloudReady,new Promise(r=>setTimeout(r,5000))])}
-if(d?.G?.v==2&&d.G.e?.id!='king'){G=d.G;ghost=d.ghost;cls=d.cls||0;if(G.ghost&&G.ghost.won==null)G.ghost.won=G.ghost.st>=8}render();if(!S.intro&&!G&&!self.noIntro)prologue()};
+if(d?.G?.v==2&&d.G.e?.id!='king'){G=d.G;ghost=d.ghost;cls=d.cls||0;if(G.ghost&&G.ghost.won==null)G.ghost.won=G.ghost.st>=8}/* ゲーム置き場の掲示板から来たとき: 選んだ合言葉を入れておく */
+  try{const c=localStorage.getItem('hub-code');if(c){localStorage.removeItem('hub-code');const g=decode(c);if(g&&!G)ghost=g}}catch(e){}
+  render();if(!S.intro&&!G&&!self.noIntro)prologue()};
 window.claude?.hot?.snapshot?.(()=>({G,ghost,cls}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 }

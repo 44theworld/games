@@ -226,6 +226,102 @@
   <main id="list"></main>
 
   <style>
+    #board {
+      padding-block: clamp(36px, 7vw, 72px)
+    }
+
+    #bf {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+      max-width: 640px
+    }
+
+    #bf label {
+      font-weight: 700
+    }
+
+    #bf input,
+    #bf textarea {
+      width: 100%;
+      margin-top: 6px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 11px 13px;
+      min-height: 50px;
+      overflow-wrap: anywhere
+    }
+
+    #bsend {
+      background: var(--act);
+      border-color: var(--act);
+      color: #fff
+    }
+
+    #bmsg {
+      font-weight: 700;
+      min-height: 1.6em
+    }
+
+    #posts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 12px;
+      margin: 20px 0 14px;
+      padding: 0;
+      list-style: none
+    }
+
+    #posts li {
+      background: var(--c);
+      color: var(--t);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    #posts .m {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px
+    }
+
+    #posts .q {
+      font-size: 18px;
+      font-weight: 700;
+      overflow-wrap: anywhere
+    }
+
+    #posts .go {
+      margin-top: auto;
+      padding-top: 10px
+    }
+  </style>
+  <section id="board" hidden>
+    <div class="w">
+      <h2>合言葉の掲示板</h2>
+      <p style="margin-top:8px">ゲームで出た合言葉やデッキコードを貼ると、ほかの人が挑めます。</p>
+      <form id="bf">
+        <div><label for="bcode">合言葉・コード</label><textarea id="bcode" rows="3" maxlength="3000" required
+            placeholder="届いた文章を、まるごと貼ってください"></textarea></div>
+        <div><label for="bnote">ひとこと（書かなくてもよい）</label><input type="text" id="bnote" maxlength="40" autocomplete="off"></div>
+        <div><label for="bname">名前（書かなくてもよい）</label><input type="text" id="bname" maxlength="12" autocomplete="nickname"></div>
+        <p class="s">だれでも見られます。本名や連絡先は書かないでください。</p>
+        <div class="act"><button id="bsend">掲示板に貼る</button></div>
+        <p id="bmsg" role="status"></p>
+      </form>
+      <ul id="posts"></ul>
+      <p id="bst" role="status"></p>
+      <div class="act"><button type="button" id="bmore" hidden>もっと見る</button><button type="button" id="bre">最新にする</button></div>
+    </div>
+  </section>
+
+  <style>
     #req {
       background: var(--field);
       padding-block: clamp(36px, 7vw, 72px)
@@ -375,6 +471,8 @@
     ];
     /* form-setup.gs を実行すると出る1行を、下の FORM と置きかえます。null の間は「送る」を出さず、コピーだけになります */
     const FORM = { "id": "1FAIpQLSf_xZqnygcaKl97i9w77kjhOjQ54Wj1zki29Bvlbw7o55M11A", "game": "entry.1190004209", "kind": "entry.1831915670", "body": "entry.1126588194", "name": "entry.680764426" };
+    /* board-setup.gs を実行すると出る1行を、下の BOARD と置きかえます。null の間は、掲示板を出しません */
+    const BOARD = null;
   </script>
   <script>
     {
@@ -424,6 +522,77 @@
       $('#list').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ask(b.dataset.r); $('#body').focus({ preventScroll: true }) } });
       $('#fl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#fl button').forEach(x => x.setAttribute('aria-pressed', x == b)); document.querySelectorAll('#list article').forEach(a => a.hidden = !!b.dataset.f && !a.dataset.m.split(' ').includes(b.dataset.f)) });
       const hash = () => ask(location.hash.slice(1)); addEventListener('hashchange', hash); sync(); hash();
+    }
+  </script>
+  <script>
+    /* ---- 合言葉の掲示板 ---- 書きこみは Googleフォーム、読みこみは公開したスプレッドシートから。
+       形を見て、どのゲームのものかを決める。読めないものは、貼れないし表示もしない */
+    if (BOARD) {
+      const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), cut = (s, n) => [...String(s ?? '').replace(/\s+/g, ' ').trim()].slice(0, n).join('');
+      let engine = null, all = [], show = 9, seq = 0;
+      /* 災禍の洞窟は、ゲーム本体の読み取りをそのまま使って確かめる */
+      const saika = fetch('./saika/engine.js').then(r => r.ok ? r.text() : Promise.reject()).then(s => { engine = new Function(s + ';return{decode}')() }).catch(() => { });
+      const read = s => {
+        s = String(s ?? '').slice(0, 3000); let m;
+        if (/ASTBK1\./.test(s)) return { bad: 'これは引き継ぎ用のコードです。貼ると、ほかの人にデータを使われます。対戦用のコードを貼ってください。' };
+        if (m = /AST1\.[\w-]{60,1500}/.exec(s)) return { g: 'astering', code: m[0] };
+        if (m = /合言葉【[^【】]{5,120}】/.exec(s)) {
+          const raw = m[0].replace(/\s/g, '');
+          if (engine) { let d = null; try { d = engine.decode(raw) } catch (e) { } return d ? { g: 'utsuro', code: raw, lv: d.st + 1 } : { bad: '合言葉を読み取れません。1文字でも欠けると読めません。もう一度、まるごとコピーしてください。' } }
+          return { g: 'utsuro', code: raw }
+        }
+        if (m = /#([wxy][0-9A-Za-z]{11,299})(?![0-9A-Za-z])/.exec(s)) return { g: 'haiki', code: '【廃機闘技場】この魔導機を砕いてみろ #' + m[1] };
+        return { bad: '合言葉やコードが見つかりません。ゲームでコピーした文章を、まるごと貼ってください。' }
+      };
+      const say = (t, bad) => { $('#bmsg').textContent = t; $('#bmsg').style.color = bad ? '#b3200f' : '#0b6b3a' };
+      const ago = t => { const s = (Date.now() - t) / 1000; if (!(t > 0)) return ''; return s < 60 ? 'たった今' : s < 3600 ? `${s / 60 | 0}分前` : s < 86400 ? `${s / 3600 | 0}時間前` : s < 86400 * 30 ? `${s / 86400 | 0}日前` : new Date(t).toLocaleDateString('ja-JP') };
+      const draw = () => {
+        $('#posts').innerHTML = all.slice(0, show).map((p, i) => { const g = GAMES.find(x => x.id == p.g); return `<li style="--c:${g.c};--t:${g.t}"><p class="m"><span>${esc(g.n)}${p.lv ? `　強さ ${p.lv}/16` : ''}</span><span>${ago(p.t)}</span></p><p class="q">${esc(p.note || (p.g == 'utsuro' ? '挑んでみて' : '勝負しよう'))}</p><p>${esc(p.name || '名無し')}</p><div class="go"><button type="button" class="b p" data-go="${i}">${p.g == 'utsuro' ? 'この合言葉で挑む' : 'コピーして遊ぶ'}</button><button type="button" data-cp="${i}">コピー</button></div></li>` }).join('');
+        $('#bmore').hidden = all.length <= show
+      };
+      const add = l => { const seen = new Set(); all = l.filter(p => p && !seen.has(p.code) && seen.add(p.code)); draw() };
+      const row = (t, code, note, name) => { const d = read(code); return d.bad || !GAMES.some(g => g.id == d.g) ? null : { ...d, t, note: /https?:|www\./i.test(note) ? '' : cut(note, 40), name: /https?:|www\./i.test(name) ? '' : cut(name, 12) } };
+      /* Googleの表は、決まった名前の関数を呼ぶ形で返ってくる */
+      const load = () => new Promise((ok, ng) => {
+        const id = ++seq, fn = '__board' + id, s = document.createElement('script'), end = f => { clearTimeout(tm); s.remove(); delete window[fn]; f() }, tm = setTimeout(() => end(ng), 12000);
+        window[fn] = r => end(() => r?.status == 'error' || !r?.table ? ng() : ok(r.table.rows.map(x => {
+          const c = x.c || [], v = i => c[i]?.v ?? '', d = /^Date\(([\d,]+)\)$/.exec(v(0));
+          return row(d ? +new Date(...d[1].split(',').map(Number)) : 0, v(1), v(2), v(3))
+        })));
+        s.onerror = () => end(ng);
+        s.src = `https://docs.google.com/spreadsheets/d/${BOARD.sheet}/gviz/tq?gid=${BOARD.gid}&headers=1&tqx=${encodeURIComponent('out:json;responseHandler:' + fn)}&tq=${encodeURIComponent('select A,B,C,D where B is not null order by A desc limit 200')}&_=${Date.now()}`;
+        document.head.append(s)
+      });
+      const refresh = async () => {
+        $('#bst').textContent = all.length ? '' : '読みこんでいます…'; await saika;
+        try { add(await load()); $('#bst').textContent = all.length ? '' : 'まだ投稿はありません。最初の1つを貼ってみてください。'; return true }
+        catch (e) { $('#bst').textContent = '掲示板を読みこめませんでした。少し待って「最新にする」を押してください。'; return false }
+      };
+      const copy = async t => { try { await navigator.clipboard.writeText(t); return true } catch (e) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok } };
+      $('#posts').addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return; const p = all[b.dataset.go ?? b.dataset.cp], g = GAMES.find(x => x.id == p.g);
+        if (b.dataset.go != null && p.g == 'utsuro') { try { localStorage.setItem('hub-code', p.code); location.href = g.url; return } catch (_) { } }
+        const ok = await copy(p.code); b.textContent = ok ? 'コピーしました' : 'コピーできません';
+        if (ok && b.dataset.go != null) location.href = g.url; else setTimeout(draw, 1400)
+      });
+      $('#bf').addEventListener('input', () => $('#bmsg').textContent = '');
+      $('#bf').addEventListener('submit', async e => {
+        e.preventDefault(); await saika; const d = read($('#bcode').value); if (d.bad) { say(d.bad, 1); $('#bcode').focus(); return }
+        if (all.some(p => p.code == d.code)) { say('同じものが、もう貼られています。', 1); return }
+        const note = cut($('#bnote').value, 40), name = cut($('#bname').value, 12); if (/https?:|www\./i.test(note + name)) { say('リンクは書けません。', 1); return }
+        const b = $('#bsend'), q = new URLSearchParams(); q.set(BOARD.code, d.code); q.set(BOARD.note, note); q.set(BOARD.name, name); b.disabled = true; say('貼っています…');
+        try {
+          await fetch(`https://docs.google.com/forms/d/e/${BOARD.form}/formResponse`, { method: 'POST', mode: 'no-cors', body: q });
+          const mine = { ...d, t: Date.now(), note, name }; $('#bcode').value = $('#bnote').value = ''; try { localStorage.setItem('hub-name', name) } catch (_) { }
+          let seen = false; for (const w of [1500, 3000]) { await new Promise(r => setTimeout(r, w)); if (await refresh() && all.some(p => p.code == d.code)) { seen = true; break } }
+          if (!seen) add([mine, ...all]); say(seen ? '貼りました。' : '送りました。ほかの人に見えるまで、少しかかることがあります。')
+        } catch (_) { say('送れませんでした。電波を確かめて、もう一度押してください。', 1) }
+        b.disabled = false
+      });
+      $('#bmore').addEventListener('click', () => { show += 12; draw() }); $('#bre').addEventListener('click', refresh);
+      try { $('#bname').value = localStorage.getItem('hub-name') || '' } catch (e) { }
+      $('#board').hidden = false; $('#fl').insertAdjacentHTML('beforeend', '<a class="b" href="#board" style="padding:6px 16px">掲示板</a>');
+      if (location.hash == '#board') $('#board').scrollIntoView(); refresh()
     }
   </script>
 </body>
