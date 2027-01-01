@@ -89,7 +89,7 @@ const SK=[
 {id:'whirl',n:'火の輪',t:'火',cd:1,b:()=>[2.3,4],d:'4回当たる'}
 ];
 /* 気力の値段。書いていないものは1 */
-const COSTS={expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
+const COSTS={r_bet:0,r_pay:2,a_way:2,expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
 const EN=3,SKMAX=5,costOf=i=>COSTS[i]??1,en=(G,u,n)=>{if(u!==G.p)return;u.en=Math.max(0,(u.en??EN)+n);if(G.e)ev(G,'en',u,u.en,n)};
 /* いま払う気力。「連なる歩み」の割引と、すべて使う技を見る。enMax=毎ターンもらえる気力 */
 const ecost=(u,i)=>i=='allout'?Math.max(1,u.en??EN):Math.max(0,costOf(i)-(u.disc||0)),enMax=u=>EN+stat(u,'enmax')+(u.enb||0);
@@ -148,7 +148,13 @@ const CSK=[
 {id:'shed',n:'ぬぎすてる',t:'',cd:3,f:(G,u)=>{block(G,u,(8+Object.values(u.rel).reduce((a,n)=>a+n,0)*.8)*u.pow);u.weak=0},d:'遺品の数だけ守りを得る'},
 {id:'h_eat',n:'むさぼる',t:'血',cd:0,b:()=>[8,1],f:(G,u,t,v)=>heal(G,u,Math.min(v*.25,u.max*.08)),d:'与えたダメージの25%を回復'},
 {id:'h_eyes',n:'無数の眼',t:'呪',cd:3,b:()=>[3.4,5],f:(G,u,t)=>{t.weak=Math.max(t.weak,1)},d:'5回当たる。相手の攻撃を1回弱める'},
-{id:'h_grin',n:'不敵な笑み',t:'呪',cd:3,f:(G,u)=>{block(G,u,(8+(u.mem||0)*.6)*u.pow);u.charge=Math.max(u.charge||0,1.6);curse(G,u,1)},d:'守り8（取り込んだ影の数で増える）。次の攻撃技が1.6倍。呪い+1'}
+{id:'h_grin',n:'不敵な笑み',t:'呪',cd:3,f:(G,u)=>{block(G,u,(8+(u.mem||0)*.6)*u.pow);u.charge=Math.max(u.charge||0,1.6);curse(G,u,1)},d:'守り8（取り込んだ影の数で増える）。次の攻撃技が1.6倍。呪い+1'},
+{id:'a_rush',n:'六腕乱打',t:'',cd:0,b:()=>[1.7,6],d:'6回当たる'},
+{id:'a_step',n:'見切りの舞',t:'',cd:2,f:(G,u)=>{u.evade=(u.evade||0)+1;if(u.tr=='asura'){u.mem=Math.min(99,(u.mem||0)+4);ev(G,'cmb',u,u.mem,0)}},d:'次の1発をよける。連撃+4'},
+{id:'a_way',n:'修羅道',t:'',cd:3,b:u=>[2.3,Math.max(6,Math.min(20,fl((u.tr=='asura'?u.mem||0:20)/2)))],f:(G,u)=>{if(u.tr=='asura')u.mem=fl((u.mem||0)/2)},d:'連撃2ごとに1回殴る（6〜20回）。連撃が半分になる'},
+{id:'r_pull',n:'レバーを打つ',t:'',cd:0,b:()=>[8,1],f:(G,u)=>spin(G,u,1),d:'殴って、リールをもう1回まわす'},
+{id:'r_bet',n:'命を賭ける',t:'血',cd:2,f:(G,u)=>{pay(G,u,.1);spin(G,u,4)},d:'HPを10%払ってまわす。大当たり率4倍'},
+{id:'r_pay',n:'総払い出し',t:'金',cd:2,b:u=>[u.fev>0?34:15,1],d:'確変のあいだは、威力が2倍をこえる'}
 ];
 const ESK=[
 {id:'punch',n:'なぐる',t:'',cd:0,b:()=>[5,1],d:'ただなぐる'},
@@ -277,11 +283,21 @@ const CLS=[
 {id:'dancer',n:'踊り子',q:3,pw:1.021,hp:66,sk:['knife','waltz','dodge'],d:'止まらない。止まれない',td:'10%で、技を使ったあと気力が1戻る',tr:{extra:.1}},
 {id:'puppet',n:'からくり人形',q:3,pw:1.232,hp:80,sk:['cogfist','over','cannon'],d:'力をためて、ためて、撃つ',td:'戦闘開始時、守り8。回復が半分になる',tr:{half:1,start:(G,u)=>block(G,u,8*u.pow)}},
 {id:'headsman',n:'処刑人',q:3,pw:1.203,hp:84,sk:['chop','guard','verdict'],d:'弱った首を、のがさない',td:'攻撃後、HP25%以下の敵を即死させる（ボスは除く）',tr:{reap:1}},
-{id:'hollow',n:'ウツロ',secret:1,pw:.9,hp:80,sk:['h_eat','h_eyes','h_grin'],d:'災禍そのもの。倒した者を、取り込んでいく',td:'敵を倒すたび、影を1つ取り込む（15まで）。影1つにつきダメージ+3%',mem:'影',tr:{end:(G,u)=>{u.mem=Math.min(15,(u.mem||0)+1)},add:u=>(u.mem||0)*.03}}
+{id:'hollow',n:'ウツロ',secret:1,pw:.9,hp:80,sk:['h_eat','h_eyes','h_grin'],d:'災禍そのもの。倒した者を、取り込んでいく',td:'敵を倒すたび、影を1つ取り込む（15まで）。影1つにつきダメージ+3%',mem:'影',tr:{end:(G,u)=>{u.mem=Math.min(15,(u.mem||0)+1)},add:u=>(u.mem||0)*.03}},
+{id:'asura',n:'修羅',q:4,pw:.8,hp:60,sk:['a_rush','a_step','a_way'],d:'三つの顔、六本の腕。殴るほど、止まらなくなる',td:'攻撃が当たるたび連撃+1（99まで）。1つにつきダメージ+1.2%、10ごとに修羅の一撃。敵の攻撃で傷つくと、連撃が半分になる',mem:'連撃',tr:{start:(G,u)=>{u.mem=0},mul:u=>1+(u.mem||0)*.012,hit:(G,u,t)=>{u.mem=Math.min(99,(u.mem||0)+1);if(u.mem%10==0||u.mem==99){ev(G,'cmb',u,u.mem,1);raw(G,t,9*u.pow*(1+u.mem*.012),'修羅の一撃')}}}},
+{id:'reel',n:'骨回し',q:4,pw:.66,hp:62,sk:['r_pull','r_bet','r_pay'],d:'腹に骨のリールをかかえた男。そろうまで、やめない',td:'毎ターン、リールが回る。2つそろえば小当たり、3つで大当たり。大当たりすると4ターンの確変（ダメージ1.6倍、気力+1、さらに当たりやすい）。はずれが6回たまると、次は必ず大当たり',mem:'はずれ',tr:{mul:u=>u.fev>0?1.6:1,turn:(G,u)=>{if(u.fev>0){u.fev--;if(u.fev>0)en(G,u,1)}spin(G,u,1)}}}
 ];
-const HOLLOW=CLS.length-1;
+/* 骨のリール。k=大当たりの出やすさの倍率。u.mem=はずれの数（天井6） u.fev=確変の残り */
+const REEL=['骨','炎','血','金','眼'],CEIL=6;
+function spin(G,u,k){if(u.tr!='reel'||G.e.hp<=0||u.hp<=0)return;let t=foeOf(G,u),z=ri(0,4),top=(u.mem||0)>=CEIL,win=top||R()<Math.min(.8,(u.fev>0?.16:.06)*k),two=!win&&R()<.5,r;
+  if(win)r=[z,z,z];else{let y=(z+ri(1,4))%5;if(two)r=pick([[z,z,y],[z,y,z],[y,z,z]]);else{let l=[0,1,2,3,4].sort(()=>R()-.5);r=l.slice(0,3)}}
+  let was=u.fev>0;if(win){u.mem=0;u.fev=Math.min(7,(u.fev||0)+(was?3:4))}else if(!two)u.mem=(u.mem||0)+1;ev(G,'reel',u,r,win?(was?3:2):two?1:0);
+  if(!win&&!two)return;let q=win?3:1;
+  if(z==0)block(G,u,7*q*u.pow);if(z==1)burn(G,t,3*q);if(z==2)heal(G,u,u.max*.06*q);if(z==3){gold(G,u,4*q);raw(G,t,4*q*u.pow,'骨貨')}if(z==4)u.charge=Math.max(u.charge||0,win?2.5:1.5);
+  if(win){en(G,u,1);if(t.hp>0)raw(G,t,14*u.pow,'大当たり')}}
+const HOLLOW=20,ALLC=CLS.length-1;
 /* 5段階の目安（職業の並び順）。体力・火力・瞬発は、はじめの技だけで同じ的を打って測った値。守り・搦め手は、技と特性の中身から */
-const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','31143','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443'];
+const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','31143','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443','14421','14433'];
 /* f=階層 */
 const FOES=[
 {id:'bones',f:0,n:'骸骨兵',hp:.95,sk:['e_bite','e_guard','e_wind']},{id:'rat',f:0,n:'墓荒らしの大ねずみ',hp:.85,sk:['e_bite','e_steal','e_crack']},
@@ -311,8 +327,8 @@ const foeOf=(G,u)=>u===G.p?G.e:G.p;
 /* 戦闘後に余分に見つけた遺品 */
 function find(G,id){addRel(G,id);(G.found??=[]).push(id)}
 function fire(G,u,k,v,x){if(!G.e)return;if(++G.chain>60)return;let t=foeOf(G,u);for(const[i,n]of items(u))if(i[k]&&(u.hp>0||k=='end'))i[k](G,u,t,n,v,x)}
-function ev(G,k,u,v,x){G.ev.push({k,me:u===G.p,v,x,php:G.p.hp,ehp:G.e?G.e.hp:0})}
-function say(G,t){G.ev.push({k:'say',v:t,php:G.p.hp,ehp:G.e?G.e.hp:0})}
+function ev(G,k,u,v,x){G.ev.push({k,me:u===G.p,v,x,php:G.p.hp,ehp:G.e?G.e.hp:0,mm:G.p.mem||0,fv:G.p.fev||0})}
+function say(G,t){G.ev.push({k:'say',v:t,php:G.p.hp,ehp:G.e?G.e.hp:0,mm:G.p.mem||0,fv:G.p.fev||0})}
 function unit(o){return Object.assign({pow:1,gold:0,gear:[],rel:{},sk:[],cd:{}},fresh(),{curse:0,doom:0},o)}
 function fresh(){return{poison:0,burn:0,block:0,evade:0,rage:0,weak:0,charge:0,stun:0,imm:0,first:true,took:0,edge:0,kburn:0,merc:0,counter:0,kept:0,prev:'',brace:0,open:0,mir:0,amp:1,dealt:0,en:EN,enx:0,used:[],lastT:[],enb:0,disc:0,cc:null,xn:0,crk:0,fwall:0,tt:0,q:[],cyc:0}}
 /* 効果の倍率。きたえた技の守り・毒・炎も伸びる */
@@ -336,6 +352,7 @@ function lose(G,t,v,why){
   v=Math.max(0,Math.round(v));
   if(t===G.p&&G.e){v=Math.min(v,Math.max(0,Math.ceil(t.max*capOf(t))-t.took));t.took+=v}
   if(t===G.e&&(t.boss||t.ghost)){let dot=why=='毒'||why=='炎',k=dot?0:risk(G.p),L=t.max*(dot?TUNE.sd:TUNE.s0+TUNE.sr*k),a=Math.max(0,L-(t.tt||0)),w=v<=a?v:Math.round(a+(v-a)*(dot?TUNE.se:Math.min(.9,TUNE.s0e+TUNE.sre*k)));t.tt=(t.tt||0)+v;v=w}
+  if(t.tr=='asura'&&v>0&&t.mem>0&&why!='毒'&&why!='炎'&&t.cut!==G.turn){t.cut=G.turn;t.mem=fl(t.mem/2);ev(G,'cmb',t,t.mem,-1)}
   t.hp-=v;if(t===G.e)t.dealt=(t.dealt||0)+v;if(t.hp<=0)slay(G,t,why);return v}
 function raw(G,t,v,why){if(t.hp<=0)return;v=lose(G,t,v,why);if(t===G.e)G.max=Math.max(G.max,v);ev(G,'dmg',t,v,why)}
 /* 加算と乗算を分けて返す（画面の内訳にも使う） */
@@ -431,7 +448,7 @@ function threat(G){let t=G.e.max/Math.max(1,calc({...G.p,charge:0,weak:0,lk:0},{
 const HEAT=['敵の体力+10%','たき火で眠っても、HPは25%しか戻らない','強敵の二つ名が1つ増える','敵の攻撃+8%','主の大技のあとの隙が、1.5倍から1.25倍に縮む','はじめのHP−15%','戦利品の選択肢が1つ減る','主の体力がさらに+20%','HPの回復が、すべて3割減る','災禍ウツロが、はじめから目覚めている'];
 const hot=(G,n)=>!G.ab&&(G.heat||0)>=n;
 /* ---- 別の流儀 ---- その職業で封じるとひらく、もうひとつの初期技。数字は力の補正 */
-const ALT={warrior:[['bash','riposte','guard'],1.082],mage:[['fire','oil','burst'],0.758],thief:[['gap','dodge','chase'],1.205],lost:[['grope','defy','donate'],1.037],paladin:[['smite','pray','bash'],0.975],hunter:[['bite','trap','chase'],0.842],necro:[['bonehit','raise','hexthrow'],1.087],berserk:[['axe','pact','lifeblade'],1.06],assassin:[['shadowcut','gap','dodge'],0.935],alchem:[['flask','pop','blaze'],1.362],merchant:[['coinhit','slap','goldwall'],1.111],hexer:[['hexbolt','point','hexthrow'],1.169],countess:[['claw','suck','lifeblade'],0.937],gambler:[['dice','stab','defy'],0.836],chicken:[['peck','nest','godspeed'],1.093],digger:[['shovel','bury','miasma'],0.863],dancer:[['gap','waltz','dodge'],1.062],puppet:[['cogfist','cannon','bash'],1.026],headsman:[['chop','bash','chase'],1.021]};
+const ALT={asura:[['fangs','a_step','a_way'],1],reel:[['r_pull','invest','r_pay'],1],warrior:[['bash','riposte','guard'],1.082],mage:[['fire','oil','burst'],0.758],thief:[['gap','dodge','chase'],1.205],lost:[['grope','defy','donate'],1.037],paladin:[['smite','pray','bash'],0.975],hunter:[['bite','trap','chase'],0.842],necro:[['bonehit','raise','hexthrow'],1.087],berserk:[['axe','pact','lifeblade'],1.06],assassin:[['shadowcut','gap','dodge'],0.935],alchem:[['flask','pop','blaze'],1.362],merchant:[['coinhit','slap','goldwall'],1.111],hexer:[['hexbolt','point','hexthrow'],1.169],countess:[['claw','suck','lifeblade'],0.937],gambler:[['dice','stab','defy'],0.836],chicken:[['peck','nest','godspeed'],1.093],digger:[['shovel','bury','miasma'],0.863],dancer:[['gap','waltz','dodge'],1.062],puppet:[['cogfist','cannon','bash'],1.026],headsman:[['chop','bash','chase'],1.021]};
 function newGame(cls,name,ghost,o={}){let c=CLS[cls],alt=o.sty&&ALT[c.id];if(alt)c={...c,sk:alt[0],pw:c.pw*alt[1]};if(o.heat>=6)c={...c,hp:Math.round(c.hp*.85)};
   let p=unit({pow:c.pw||1,tr:c.id,n:name||'ななし',base:c.hp,hp:c.hp,max:c.hp,sk:[...c.sk],gold:c.gold||0});if(c.id=='lost')p.sk.push(pick(SK).id);
   let G={v:2,cls,p,e:null,room:0,log:[],max:0,kills:0,ev:[],chain:0,turn:0,ghost:ghost||null,scene:'reward',cause:'',seen:[],used:[],deaths:[],will:'',heat:o.heat||0,sty:alt?1:0,br:0,mk:0,sl:0,bt:0};
@@ -852,10 +869,10 @@ function pull(S,mode='any'){if(S.souls<COST[mode]||(mode=='fresh'&&!freshOpen(S)
 /* 引き継ぎ: 職業32・スキン16・魂14・鍵4・奈落の段階5・職業ごとの突破32・実績などの控えはなし・検算17 = 120ビット = 20文字。13文字の旧版も読む */
 const bits=(v,n)=>v.toString(2).padStart(n,'0'),toKana=b=>b.match(/.{6}/g).map(x=>KANA[parseInt(x,2)]).join(''),chk17=b=>{let h=4099;for(const c of b)h=(h*37+(c=='1'?11:3))%130003;return h};
 /* 34文字版: 上に加えて、職業ごとの刻(4×20)・碑文20・流儀の突破20。20文字と13文字の旧版も読む */
-function packAll(S){let b='';for(let i=0;i<20;i++)b+=S.own.includes(i)?1:0;for(let i=0;i<16;i++)b+=S.skins.includes(SKINS[i])?1:0;b+=bits(Math.min(16383,S.souls),14)+(S.keys?1:0)+bits(Math.min(15,S.abmax||0),4);for(let i=0;i<20;i++)b+=bits(Math.min(11,S.hc?.[i]||(S.cw[i]?1:0)),4);for(let i=0;i<20;i++)b+=S.st?.[i]?1:0;for(let i=0;i<20;i++)b+=S.sw?.[i]?1:0;for(let i=0;i<8;i++)b+=S.keep?.[KEEP[i]]?1:0;return toKana(b+bits(chk17(b),17)+'0000')}
+function packAll(S){let b='';for(let i=0;i<20;i++)b+=S.own.includes(i)?1:0;for(let i=0;i<16;i++)b+=S.skins.includes(SKINS[i])?1:0;b+=bits(Math.min(16383,S.souls),14)+(S.keys?1:0)+bits(Math.min(15,S.abmax||0),4);for(let i=0;i<20;i++)b+=bits(Math.min(11,S.hc?.[i]||(S.cw[i]?1:0)),4);for(let i=0;i<20;i++)b+=S.st?.[i]?1:0;for(let i=0;i<20;i++)b+=S.sw?.[i]?1:0;for(let i=0;i<8;i++)b+=S.keep?.[KEEP[i]]?1:0;return toKana(b+bits(chk17(b),17)+[21,22].map(i=>S.own.includes(i)?1:0).join('')+[21,22].map(i=>S.cw[i]?1:0).join(''))}
 function unpack(t){let c=[...String(t).normalize('NFC').replace(/[^ぁ-ん]/g,'')],b='';for(const k of c){let i=KANA.indexOf(k);if(i<0)return null;b+=bits(i,6)}
   let N=c.length;if(N==32||N==34){let L=N==34?183:175;if(parseInt(b.slice(L,L+17),2)!=chk17(b.slice(0,L)))return null;let o={keep:Object.fromEntries(KEEP.filter((k,i)=>N==34&&b[175+i]=='1').map(k=>[k,1])),own:[],skins:[],cw:{},hc:{},st:{},sw:{},souls:parseInt(b.slice(36,50),2),keys:+b[50],abmax:parseInt(b.slice(51,55),2)};
-    for(let i=0;i<20;i++){if(b[i]=='1')o.own.push(i);let n=parseInt(b.slice(55+i*4,59+i*4),2);if(n){o.hc[i]=n;o.cw[i]=1}if(b[135+i]=='1')o.st[i]=1;if(b[155+i]=='1')o.sw[i]=1}for(let i=0;i<16;i++)if(b[20+i]=='1'&&SKINS[i])o.skins.push(SKINS[i]);return o}
+    for(let i=0;i<20;i++){if(b[i]=='1')o.own.push(i);let n=parseInt(b.slice(55+i*4,59+i*4),2);if(n){o.hc[i]=n;o.cw[i]=1}if(b[135+i]=='1')o.st[i]=1;if(b[155+i]=='1')o.sw[i]=1}if(N==34)[21,22].forEach((c,i)=>{if(b[200+i]=='1')o.own.push(c);if(b[202+i]=='1')o.cw[c]=o.hc[c]=1});for(let i=0;i<16;i++)if(b[20+i]=='1'&&SKINS[i])o.skins.push(SKINS[i]);return o}
   if(N==20){if(parseInt(b.slice(103),2)!=chk17(b.slice(0,103)))return null}else if(N!=13||parseInt(b.slice(66),2)!=check(b.slice(0,66)))return null;
   let own=[],skins=[],cw={};for(let i=0;i<32;i++)if(b[i]=='1'&&CLS[i])own.push(i);for(let i=0;i<16;i++)if(b[32+i]=='1'&&SKINS[i])skins.push(SKINS[i]);if(N==20)for(let i=0;i<32;i++)if(b[71+i]=='1'&&CLS[i])cw[i]=1;
   return{own,skins,cw,souls:parseInt(b.slice(48,62),2),keys:parseInt(b.slice(62,66),2),abmax:N==20?parseInt(b.slice(66,71),2):0}}
