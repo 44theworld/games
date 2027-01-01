@@ -5,7 +5,7 @@ export const net={role:'',code:'',epoch:0,busy:false,name:'',S:null};
 let H={},peer=null,upl=null,lastRx=0,mid=0;const conns=new Map(),live={},now=()=>performance.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 export const hooks=h=>H=h;
 const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('broker');
-const roomId=e=>`uchuneko9-${net.code}-${e}`;
+const roomId=e=>`uchuneko10-${net.code}-${e}`;
 const mkPeer=id=>new Promise((ok,no)=>{const o=LOCAL?{host:'localhost',port:+LOCAL,path:'/',secure:false}:{},p=id?new Peer(id,o):new Peer(o),t=setTimeout(()=>{p.destroy();no({type:'timeout'})},12000);p.once('open',()=>{clearTimeout(t);ok(p)});p.on('error',e=>{clearTimeout(t);if(!p.open){p.destroy();no(e)}})});
 /* 1通は16KBまでなので分けて送る */
 function tx(c,o){if(!c.open)return;const s=JSON.stringify(o),n=Math.ceil(s.length/4000);mid++;for(let i=0;i<n;i++)c.send({d:s.slice(i*4000,i*4000+4000),i,n,k:mid})}

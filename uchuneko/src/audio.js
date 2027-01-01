@@ -39,6 +39,8 @@ export function sfx(k,n=0){if(!A||A.state!=='running'||!on)return;const t=A.curr
  if(k==='nib'){tone(c[4]+24,t,.12,.2);tone(c[4]+24,t+.13,.2,.2)}
  if(k==='hurt'){tone(50,t,.22,.25,{w:'triangle',to:40})}
  if(k==='crash'){noise(t,.4,.3,{f:500,ty:'lowpass'});tone(34,t,.35,.35,{to:22,r:0})}
+ if(k==='wing'){for(let i=0;i<3;i++)noise(t+i*.55,.5,.2,{f:180,to:700,q:1.5,a:.25,r:1})}
+ if(k==='howl'){[0,.5].forEach((d,i)=>tone(50+i*3,t+d,1.5,.14,{w:'triangle',a:.3,to:57+i*2}));tone(43,t+.2,1.8,.1,{a:.4,to:48})}
  if(k==='omen'){tone(41,t,2.2,.2,{a:.6,w:'triangle'});tone(47,t+.2,2,.1,{a:.6,w:'triangle'})}
  if(k==='alarm'){[72,68,72,68].forEach((q,i)=>tone(q,t+i*.16,.2,.15,{w:'triangle'}));tone(36,t,.5,.35,{to:26,r:0})}
  if(k==='doom'){[57,55,52,48,45,40].forEach((q,i)=>tone(q,t+i*.42,2.4,.15,{w:'triangle',a:.05}));tone(28,t,4,.3,{a:.4})}
