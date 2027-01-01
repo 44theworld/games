@@ -178,3 +178,4 @@ html,body{touch-action:pan-x pan-y}button{touch-action:manipulation}#cv,#hand,#h
 #sh:not([hidden])~#ck{display:none}
 #xvb{justify-self:start;max-width:calc(100% - 76px);background:#1d4f86ee;border-radius:15px;padding:4px 12px;min-height:30px;display:flex;gap:8px;align-items:center;font-size:14px;box-shadow:0 0 0 1.5px #ffe56a;pointer-events:none}#xvb[hidden]{display:none}#xvb small{font-size:12px;font-weight:900;color:#ffe56a}#xvb b{font-weight:900}#xvb i{font-style:normal;font-weight:900;color:#ffe56a}#xvb.bad{background:#8a1236ee}
 .bch{font-size:13px;font-weight:900;text-align:center;border-radius:12px;padding:5px 10px;background:#0004;color:#ffd9a0}.bch.on{background:#1f7a55;color:#fff}.br2{box-shadow:0 0 0 2px #8ff0ff inset}.ura{box-shadow:0 0 0 2px #c7a6ff inset}
+.tip{display:block;flex-basis:100%;font-style:normal;font-size:12px;font-weight:800;color:#ffe56a}
