@@ -71,7 +71,7 @@ function fx(e){const q=demo,mine=!q&&isMe(e),K=e.k,sf=(k,n)=>{if(!q)A.sfx(k,n)};
  if(K==='xv'){const[a,b]=C.XV[e.w],c={drop:'#9fe8ff',meteor:'#ffb07a',blood:'#ff3f5f',gold:'#ffd34d',rage:'#ff3f5f',folk:'#ff9fc3',quake:'#ffb07a',fest:'#8ff0b0'}[e.w]||'#fff';A.sfx(e.w==='folk'||e.w==='fest'||e.w==='gold'?'spring':'alarm');if(e.w==='drop'||e.w==='gold'){V.beam(e.x,e.z,1,14,c,3.5);V.ring(e.x,e.z,3,c,1.4)}if(e.w==='quake'){V.shake(1);sf('crash')}if(!q)cine(a,e.t||b,3000,c)}
  if(K==='loot'){V.beam(e.x,e.z,.9,8,'#ffd34d',2);V.puff(e.x,.6,e.z,120,['#ffd34d','#fff','#8ff0ff'],{v:3.8,up:4,l:1.6});V.ring(e.x,e.z,3,'#ffe08a',1.1);sf('up',3);if(!q){if(e.p===pid){A.sfx('genius',2);cine(e.n,e.t,3200,'#ffd34d')}else msg(`${e.n}\n${e.t}`,3200)}}
  if(K==='special'){const S_=C.SP[e.w],x=px(0)*0+C.sx(e.i),z=C.sz(e.i);if(!q)setTimeout(()=>{V.beam(x,z,1.2,12,'#ffe56a',3);for(let k=0;k<4;k++)V.ring(x,z,1.5+k,k%2?'#8ff0ff':'#ffe56a',1.2,k*.12);V.puff(x,.8,z,180,['#ffe56a','#8ff0ff','#ff9fc3','#fff'],{v:4,up:5,l:2});V.shake(.35);A.sfx('genius',3);cine(e.r?`完成！『${S_[1]}』`:`大当たり！『${S_[1]}』`,S_[2],4200,'#ffe56a')},1600)}
- if(K==='story'&&!q&&S.sc){const T_=C.SC[S.sc];setTimeout(()=>{A.sfx('omen');cine(`今年は『${T_.n}』`,T_.s,3800,S.sc==='moon'?'#ff5f6e':S.sc==='frost'?'#9fd8ff':'#ffd34d')},2600)}
+ if(K==='story'&&!q&&S.sc){const T_=C.SC[S.sc];const sc_=S.sc,show=()=>{if(!S||S.sc!==sc_||demo)return;if(talkOn()||S.ph==='prep'){setTimeout(show,500);return}A.sfx('omen');cine(`今年は\n『${T_.n}』`,T_.s,3800,sc_==='moon'?'#ff5f6e':sc_==='frost'?'#9fd8ff':'#ffd34d')};setTimeout(show,2600)}
  if(K==='boss'){const T_=C.SC[e.sc];V.shake(e.act===3?1.4:.4);if(!q){if(e.act===1){A.sfx('omen');cine('ちいさな影が、あらわれた','なにか、ようすがおかしい……',3200,'#c7a6ff')}else{A.sfx('doom');A.sfx('omen');cine(e.act===3?`${T_.boss}、降臨`:`${T_.boss}が来た`,e.act===3?'これを倒さないと、宇宙へは行けない':'街を守れ',e.act===3?5200:3600,'#ff5f6e');if(navigator.vibrate)navigator.vibrate(e.act===3?[400,150,400,150,800]:[200,120,300])}}}
  if(K==='unveil'){for(let k=0;k<4;k++)V.ring(e.x,e.z,2+k,'#ffe08a',1.1,k*.1);V.puff(e.x,1.6,e.z,160,['#ffe08a','#fff','#ff9f5a'],{v:5,up:4,l:1.5});V.shake(.7);if(!q){A.sfx('up',3);cine(C.SC[e.w].win,'今だ！ 全力でたたけ！',2400,'#ffd34d')}}
  if(K==='lit'){V.puff(e.x,.7,e.z,70,['#ffb23e','#ffe08a','#ff5f3a'],{v:2,up:3.2,l:1});V.ring(e.x,e.z,1.8,'#ffb23e',.8);sf('up',3)}
@@ -298,11 +298,11 @@ const TALK={
  /* はじまりの話は3つ。島の番号で決めるので、部屋の全員が同じ話を見る */
  intro:sd=>castL([
  /* 1: 拾った本 */
- [['me','shock','本を拾ったら……\n猫が宇宙に浮かんでる！！',{it:1,cut:1,s:'宇宙！？'}],['me','smile','ロケットを作って、\nみんなで宇宙へ行こう！'],['a','shock','ここ、井戸もないのに？'],['me','cool','じゃあ、まず井戸だ！',{cut:1,s:'おーっ！'}]],
+ [['me','','本が、落ちてる。',{it:1}],['me','smile','……猫が、ぷかぷか浮いてる。\nいいなあ。'],['a','','ロケットに乗ると、\n行けるんだって。'],['me','smile','じゃあ、作ろっか。'],['a','smile','まずは井戸ね。\nのど、かわくから。']],
  /* 2: 流れ星 */
- [['a','shock','流れ星が、\n空き地に落ちた！'],['me','shock','星じゃない、宇宙の本だ！\nロケットで、行けるんだって！！',{it:1,cut:1,s:'宇宙！？'}],['b','','その前に、のどがかわいた。'],['me','cool','よし、まず井戸だ！\nその次は、ロケット！',{cut:1,s:'おーっ！'}]],
+ [['a','','ねえ、空き地に\nなにか落ちてきたよ。'],['me','','……本だ。\n猫が、星の上でお昼寝してる。',{it:1}],['me','smile','わたしも、あそこで寝たい。'],['b','','ロケットがあれば行けるって。\n……まず、井戸だけど。'],['me','smile','うん。井戸から！']],
  /* 3: 昼寝のまくら */
- [['a','','そのまくら、\n本じゃない？'],['me','shock','ほんとだ……。\n空の上に、宇宙があるって！！',{it:1,cut:1,s:'宇宙！？'}],['me','smile','みんなでロケットを作ろう！\nきみは木の係、きみは石の係！'],['b','cool','……まずは、井戸からね。',{s:'おーっ！'}]]][sd%3]),
+ [['a','','そのまくら、\n本じゃない？'],['me','','ほんとだ。\nどうりで、かたいと思った。',{it:1}],['me','smile','見て、宇宙の本。\nロケット、作ってみたいな。'],['b','smile','いいね。\nじゃあ、まず井戸を掘ろ。'],['me','','ロケットは？'],['b','smile','井戸のあと。']]][sd%3]),
  win:()=>ot([['me','shock','と、飛んだ……！\n本当に、飛んだ！！',{cut:1,s:'飛んだ！！'}],['pal','smile','見て、街があんなに小さい！',{acc:'helm'}],['me','','最初は、井戸ひとつだったのにね。',{acc:'helm'}],['pal','','うん。箱がひとつと、小さな畑だけだった。',{acc:'helm'}],['me','',`${S.gen}匹で、ここまで来たんだ。`,{acc:'helm'}],['me','smile','ニャーーーーン！！！',{acc:'helm',cut:1,s:'宇宙猫！！'}]]),
  live:q=>ot([['me',q>5?'':'smile',q>5?`『${C.RANK[q]}』まで来た。\nあと、ほんの少しだったのに！`:`『${C.RANK[q]}』になったけど、\n宇宙は、まだずっと遠いなあ。`],['pal','smile','でも、街は残ったよ。\nまた作ろう。何度でも！']]),
  doom:w=>ot([['pal','sad',{hunger:'最後の魚を、みんなで分けたね……',cold:'こたつの火が、消えちゃった……',fire:'火が、みんな持っていった……',tako:'あんなに大きなタコ、聞いてないよ……',sick:'くしゃみが、街じゅうに広がって……',storm:'全部、風に飛ばされちゃった……',kai:'なに、あれ……。\n武器が、ぜんぜん効かなかった……',wolf:'マモノたちに、街を取られちゃった……',bug:'いなごが、実りを食べつくした……',wipe:'……だれか、いないの？',virus:'だれを信じればよかったんだろう……'}[w]],['me','sad',{hunger:'もっと早く、畑を育てていれば……',cold:'冬の前に、木を残しておけば……',fire:'だれか1匹、街に残っていれば……',tako:'次は、見張り塔を先に建てよう……',sick:'次は、みんなですぐ看病しよう……',storm:'次は、土のうを積もう……',kai:'あの殻をくだける、大きな武器があれば……',wolf:'次は、もっといい武器を持とう……',bug:'次は、畑のそばで待ちかまえよう……',wipe:'次は、よろいを作ってから行こう……',virus:'せきをしていたのに、気づいてあげられなかった……'}[w]],['me','cool','……本は、まだここにある。\nもう一回だ。',{it:1}]])};
