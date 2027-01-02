@@ -1,7 +1,7 @@
 /* ===== ルールとデータ。SK / GEAR / REL / CLS の並び順は合言葉の番号なので、追加は必ず末尾へ（技40・装備40・遺品30・職業32まで） ===== */
 var R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), pick=a=>a[Math.floor(R()*a.length)], fl=Math.floor;
 var LAST=18;
-const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.19,ghf:.62,gpf:.17,gev:.35,gpa:.4,gst:.5,rest2:.5};
+const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.19,ghf:.62,gpf:.17,gev:.35,gpa:.4,gst:.5,gcap:30,disc:.85,rest2:.5};
 const FLOOR=['地下墓地','血の礼拝堂','災いの底','奈落'],QN=['','並','希少','秘宝','伝説','深淵'];
 const floorOf=r=>Math.min(2,fl((r-1)/6)),posOf=r=>(r-1)%6;
 
@@ -26,7 +26,7 @@ const SK=[
 {id:'donate',n:'血をささげる',t:'血',cd:2,f:(G,u)=>{pay(G,u,.12);u.rage+=3;block(G,u,8*u.pow)},d:'HPを12%払い、怒り+3と守り8'},
 {id:'slap',n:'金貨の雨',t:'金',cd:1,b:u=>[7+Math.min(u.gold,400)*.105,1],d:'持っている金が多いほど痛い'},
 {id:'bribe',n:'買収',t:'金',cd:4,pre:(G,u)=>{u.paid=u.gold>=15;if(u.paid)u.gold-=15},f:(G,u,t)=>{u.paid?stun(G,t):say(G,'金が足りない！')},d:'金15を払い、相手を1回休みにする'},
-{id:'invest',n:'墓前の供え',t:'金',cd:2,f:(G,u)=>{gold(G,u,8+fl(u.gold*.1));block(G,u,11*u.pow)},d:'金+8と所持金の1割。守り11'},
+{id:'invest',n:'墓前の供え',t:'金',cd:2,f:(G,u)=>{gold(G,u,8+fl(u.gold*.1));block(G,u,11*u.pow)},d:'金+8と所持金の1割、守り11。戦闘中に増える金は30まで'},
 {id:'point',n:'呪いの指さし',t:'呪',cd:1,b:()=>[15,1],f:(G,u)=>curse(G,u,1),d:'自分に呪い+1'},
 {id:'grudge',n:'怨嗟の連撃',t:'呪',cd:2,b:u=>[3.4,Math.min(8,2+fl(u.curse/2))],d:'呪い2つごとに攻撃が1回増える（最大8回）'},
 {id:'purge',n:'厄払い',t:'呪',cd:3,f:(G,u)=>{let c=u.curse;u.curse=0;heal(G,u,u.max*Math.min(.6,.08+.05*c))},d:'呪いをすべて消し、その分だけ回復'},
@@ -273,7 +273,7 @@ const CLS=[
 {id:'berserk',n:'狂戦士',q:2,pw:1.186,hp:98,sk:['axe','blood','roar'],d:'傷つくほど強くなる',td:'減ったHP10%ごとにダメージ+8%',tr:{add:u=>fl((1-u.hp/u.max)*10)*.08}},
 {id:'assassin',n:'暗殺者',q:3,pw:1.278,hp:58,sk:['shadowcut','vital','vanish'],d:'もろいが、会心ですべてを終わらせる',td:'会心率+14%。会心のダメージが2.4倍',tr:{crit:.14,cm:.4}},
 {id:'alchem',n:'錬金術師',q:2,pw:0.592,hp:72,sk:['flask','brew','breath'],d:'毒と炎を同時に育てる',td:'技を使うたび、毒か炎のどちらか+1',tr:{used:(G,u,t)=>R()<.5?poison(G,t,1):burn(G,t,1)}},
-{id:'merchant',n:'豪商',q:2,pw:0.599,hp:70,sk:['coinhit','slap','bribe','invest'],gold:30,d:'金で殴り、金で止める',td:'金30を持ってはじめる。手に入る金が1.2倍',tr:{greed:.2}},
+{id:'merchant',n:'豪商',q:2,pw:0.85,hp:70,sk:['coinhit','slap','bribe','invest'],gold:30,d:'金で殴り、金で止める',td:'金30を持ってはじめる。手に入る金が1.2倍',tr:{greed:.2}},
 {id:'hexer',n:'呪術師',q:3,pw:1.153,hp:64,sk:['hexbolt','point','grudge'],d:'呪いをためこみ、力に変える',td:'戦闘後も、呪いが7割残る（ほかの職業は5割）',tr:{keepc:.7}},
 {id:'countess',n:'吸血姫',q:3,pw:0.913,hp:66,sk:['claw','suck','bats'],d:'傷を負っても、すすって立ち直る',td:'与えたダメージの5%を回復。たき火では眠れない',nosleep:1,tr:{hit:(G,u,t,n,v)=>heal(G,u,Math.min(v*.05,u.max*.06))}},
 {id:'gambler',n:'賭博師',q:2,pw:1.196,hp:78,sk:['dice','allin','flip'],d:'すべてはサイコロ次第',td:'与えるダメージが、毎回0.5〜2.2倍にばらつく',tr:{gamble:1}},
@@ -297,7 +297,7 @@ function spin(G,u,k){if(u.tr!='reel'||G.e.hp<=0||u.hp<=0)return;let t=foeOf(G,u)
   if(win){en(G,u,1);if(t.hp>0)raw(G,t,14*u.pow,'大当たり')}}
 const HOLLOW=20,ALLC=CLS.length-1;
 /* 5段階の目安（職業の並び順）。体力・火力・瞬発は、はじめの技だけで同じ的を打って測った値。守り・搦め手は、技と特性の中身から */
-const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','31143','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443','14421','14433'];
+const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','32243','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443','14421','14433'];
 /* f=階層 */
 const FOES=[
 {id:'bones',f:0,n:'骸骨兵',hp:.95,sk:['e_bite','e_guard','e_wind']},{id:'rat',f:0,n:'墓荒らしの大ねずみ',hp:.85,sk:['e_bite','e_steal','e_crack']},
@@ -339,7 +339,8 @@ function poison(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'ppl
 function burn(G,t,n){n=Math.round(n*ampBy(G,t));if(G.e)n+=stat(foeOf(G,t),'bplus');n=dim(G,t,n);t.burn+=n;ev(G,'st',t,n,'炎')}
 function curse(G,u,n){u.curse+=n;ev(G,'st',u,n,'呪い');fire(G,u,'cursed',n)}
 function block(G,u,n){if(stat(u,'nob'))return;n*=u.amp||1;u.block+=Math.round(n);ev(G,'blk',u,Math.round(n))}
-function gold(G,u,n){if(n>0)n=Math.round(n*(1+stat(u,'greed')));u.gold+=n;if(G.e&&n>0)ev(G,'gold',u,n)}
+/* 戦闘中に増える金には上限がある（長引かせて稼ぐのを防ぐ）。勝ったときの金は別 */
+function gold(G,u,n){if(n>0)n=Math.round(n*(1+stat(u,'greed')));if(n>0&&u===G.p&&G.scene=='battle'&&G.e?.hp>0){let l=Math.max(0,TUNE.gcap-(G.e.gg||0));if(n>l){n=l;if(!G.e.gx){G.e.gx=1;say(G,'この戦いでは、もう金は増えない')}}G.e.gg=(G.e.gg||0)+n}if(!n)return;u.gold+=n;if(G.e&&n>0)ev(G,'gold',u,n)}
 function stun(G,t){if(t.imm>0)say(G,`${t.n}は動じない`);else{t.stun=1;say(G,`${t.n}は1回休み`)}}
 function cds(u,n){for(const k in u.cd)u.cd[k]=Math.max(0,u.cd[k]-n)}
 function heal(G,u,v){if(G.scene=='battle'&&G.e?.hp>0&&stat(u,'noheal'))return;v*=u.amp||1;if(u===G.p&&hot(G,9))v*=.7;if(items(u).some(i=>i[0].half))v/=2;if(u.ghost)v*=TUNE.gev;v=Math.min(u.max-u.hp,Math.round(v));if(v>0){u.hp+=v;ev(G,'heal',u,v)}}
@@ -471,7 +472,7 @@ function newGame(cls,name,ghost,o={}){let c=CLS[cls],alt=o.sty&&ALT[c.id];if(alt
 /* ---- 店 ---- 品は6つ、ほかに手当てなど。値段は階層ごとに上がる */
 const PRICE={gear:[0,16,28,52,92],relic:[0,11,18,32,55],skill:20},SERV=[['heal','手当て','HPを35%回復',16],['drill','技の師匠','持っている技を1つ選び、1段階きたえる',26],['forge','炉をかりる','一番格の低い装備を、1つ上の格に替える',30],['purge','厄おとし','呪いと、足を引っぱる遺品をすべて捨てる',10]];
 const EITEM={gear:['shoes','shoes','chime','chime','belt','belt','drum','drum','jar','jar','wick'],relic:['prayer','salts','stub'],skill:SK.filter(x=>x.t.includes('気')).map(x=>x.id)};
-const cut=(G,c)=>Math.max(1,Math.round(c*(1+.3*floorOf(G.room))*(CLS[G.cls].id=='merchant'?.75:1)));
+const cut=(G,c)=>Math.max(1,Math.round(c*(1+.3*floorOf(G.room))*(CLS[G.cls].id=='merchant'?TUNE.disc:1)));
 function stock(G){let p=G.p,o=[],add=(k,id)=>{if(!id||o.some(x=>x.id==id)||p.gear.includes(id)||p.sk.includes(id))return false;let q=(k=='gear'?Gi:Ri)[id]?.q||1;o.push({k,id,n:1,c:cut(G,k=='skill'?PRICE.skill:PRICE[k][q])});return true},T=tags(p);
   let gear=()=>{let q=rollQ(G,'elite');return pick(GEAR.filter(g=>g.q==q)).id},skill=()=>{let l=SK.filter(x=>[...x.t].some(c=>T.includes(c)));return pick(R()<.5&&l.length?l:SK).id};
   let ek=pick(['gear','skill','skill','relic']);for(let i=0;i<20&&!add(ek,pick(EITEM[ek]));i++);
@@ -531,7 +532,7 @@ function chatter(G){let e=G.e;if(!e.ghost||e.hp<=0||G.p.hp<=0)return;e.tk??={};l
   if(on('low',e.hp<=e.max*.25)||on('half',e.hp<=e.max*.5)||on('you',G.p.hp<=G.p.max*.3)||G.turn%5==0)talk(G)}
 function wraith(G,g,h,pw,o){let z=o.ab?score(g):1,lack=1-z,gear=[...g.gear],k=0;
   while(o.ab&&gear.length<3+(lack>.55?1:0)&&k<INVADE.length){let i=INVADE[(k+++g.cls)%INVADE.length];if(!gear.includes(i))gear.push(i)}
-  h=Math.round(h*(1+lack*.5));let u=unit({id:'ghost',tr:CLS[g.cls].id,cls:g.cls,skin:g.skin||'',n:g.name+'の亡霊',hp:h,max:h,base:h,pow:pw*(1+lack*.4),sk:[...g.sk],gear,gold:60,ghost:true,mem:5,inv:lack,up:{...g.up},...o});
+  h=Math.round(h*(1+lack*.5));let u=unit({id:'ghost',tr:CLS[g.cls].id,cls:g.cls,skin:g.skin||'',n:g.name+'の亡霊',hp:h,max:h,base:h,pow:pw*(1+lack*.4),sk:[...g.sk],gear,gold:Math.min(300,60+8*([...g.sk.map(i=>SKi[i]?.t),...gear.map(i=>Gi[i].t),...g.rel.map(x=>Ri[x[0]]?.t)].filter(t=>t?.includes('金')).length)),ghost:true,mem:5,inv:lack,up:{...g.up},...o});
   for(const[i,n]of g.rel)u.rel[i]=Math.min(n,i=='doll'?1:3);if(lack>.35)u.rel.crystal=(u.rel.crystal||0)+1;if(!o.ab)u.rel[keepOf(g)]=1;return u}
 /* 使っていたHPと力を、同じ強さの人の平均とくらべて反映する */
 const bodyOf=g=>{let c=(v,a,b)=>Math.max(a,Math.min(b,v));return[g.hp?c((g.hp/(78+g.st*5))**.6,.75,1.35):1,g.pow?c((g.pow/(1.05+g.st*.09))**.4,.85,1.2):1]};
