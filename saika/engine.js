@@ -1,7 +1,7 @@
 /* ===== ルールとデータ。SK / GEAR / REL / CLS の並び順は合言葉の番号なので、追加は必ず末尾へ（技40・装備40・遺品30・職業32まで） ===== */
 var R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), pick=a=>a[Math.floor(R()*a.length)], fl=Math.floor;
 var LAST=18;
-const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.19,ghf:.62,gpf:.17,gev:.35,gpa:.4,gst:.5,gcap:30,disc:.85,rest2:.5};
+const TUNE={sd:.2,se:.5,s0:.22,s0e:.45,sr:.12,sre:.2,lk:.15,abf:.7,abp:.7,abw:.9,abc:2.4,abq:1.28,soft:.16,bp:1.1,hp:39,hpg:1.18,pow:1.18,powg:0.09,elite:1.45,mid:2.6,boss:3,cap:.7,lv:1.05,wake:4,ab:.43,gh2:.5,gp2:.19,ghf:.62,gpf:.17,gev:.35,gpa:.4,gst:.5,nma:1,nsk:.6,ngr:1.4,nlo:.15,gcap:30,disc:.85,rest2:.5};
 const FLOOR=['地下墓地','血の礼拝堂','災いの底','奈落'],QN=['','並','希少','秘宝','伝説','深淵'];
 const floorOf=r=>Math.min(2,fl((r-1)/6)),posOf=r=>(r-1)%6;
 
@@ -89,7 +89,7 @@ const SK=[
 {id:'whirl',n:'火の輪',t:'火',cd:1,b:()=>[2.3,4],d:'4回当たる'}
 ];
 /* 気力の値段。書いていないものは1 */
-const COSTS={r_bet:0,r_pay:2,a_way:2,expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
+const COSTS={n_march:2,r_bet:0,r_pay:2,a_way:2,expose:0,finale:2,overheat:0,surge:0,furnace:3,highs:0,jab:0,rally:0,needle:0,spark:0,oath:0,hireling:0,omen:0,full:2,pop:2,blaze:2,suck:2,bribe:2,grudge:2,stab:2,breath:2,miasma:2,burst:2,wall:2,reckless:2,sever:2,corrode:2,banquet:2,splurge:2,cleaver:3,pyre:3,smite:2,h_eyes:2,snipe:2,trap:2,vital:2,brew:2,bats:2,allin:2,bury:2,waltz:2,cannon:2,verdict:2};
 const EN=3,SKMAX=5,costOf=i=>COSTS[i]??1,en=(G,u,n)=>{if(u!==G.p){if(u.ghost)u.en=Math.max(0,(u.en??EN)+n);return}u.en=Math.max(0,(u.en??EN)+n);if(G.e)ev(G,'en',u,u.en,n)};
 /* いま払う気力。「連なる歩み」の割引と、すべて使う技を見る。enMax=毎ターンもらえる気力 */
 const ecost=(u,i)=>i=='allout'?Math.max(1,u.en??EN):Math.max(0,costOf(i)-(u.disc||0)),enMax=u=>EN+stat(u,'enmax')+(u.enb||0);
@@ -118,7 +118,7 @@ const CSK=[
 {id:'snipe',n:'狙い撃ち',t:'',cd:2,pre:(G,u,t)=>{t.block=0},b:()=>[18,1],d:'相手の守りを砕いて射る'},
 {id:'trap',n:'骨ばさみ',t:'',cd:4,b:()=>[6,1],f:(G,u,t)=>stun(G,t),d:'相手を1回休みにする'},
 {id:'bonehit',n:'骨の槍',t:'',cd:0,b:()=>[8,1],d:'まっすぐ貫く'},
-{id:'raise',n:'屍の招集',t:'呪',cd:3,f:(G,u)=>{u.mem=Math.min(12,(u.mem||0)+2);curse(G,u,1);block(G,u,8*u.pow)},d:'骸骨+2、守り8、呪い+1'},
+{id:'raise',n:'屍の招集',t:'呪',cd:3,f:(G,u)=>{if(u.tr=='necro'){let m=u.mem||0,z=u.m0??m;/* 粘って増やせないよう、戻せるのは戦闘開始時の数+2まで */u.mem=Math.max(m,Math.min(z+2,m+2+Math.ceil(z*.25)));ev(G,'arm',u,u.mem,1)}block(G,u,(8+Math.min(60,u.mem||0)*.15)*u.pow)},d:"くずれた骸骨を呼びもどす。守りも得る"},
 {id:'axe',n:'大斧',t:'',cd:0,b:()=>[9,1],d:'力まかせの一撃'},
 {id:'roar',n:'雄叫び',t:'血',cd:3,f:(G,u)=>{pay(G,u,.06);u.rage+=4},d:'HPを6%払い、怒り+4'},
 {id:'shadowcut',n:'影打ち',t:'',cd:0,b:()=>[7.2,1],d:'影からの一撃'},
@@ -152,6 +152,7 @@ const CSK=[
 {id:'a_rush',n:'六腕乱打',t:'',cd:0,b:()=>[1.7,6],d:'6回当たる'},
 {id:'a_step',n:'見切りの舞',t:'',cd:2,f:(G,u)=>{u.evade=(u.evade||0)+1;if(u.tr=='asura'){u.mem=Math.min(99,(u.mem||0)+4);ev(G,'cmb',u,u.mem,0)}},d:'次の1発をよける。連撃+4'},
 {id:'a_way',n:'修羅道',t:'',cd:3,b:u=>[2.3,Math.max(6,Math.min(20,fl((u.tr=='asura'?u.mem||0:20)/2)))],f:(G,u)=>{if(u.tr=='asura')u.mem=fl((u.mem||0)/2)},d:'連撃2ごとに1回殴る（6〜20回）。連撃が半分になる'},
+{id:'n_march',n:'亡者の行軍',t:'呪',cd:3,b:u=>[10+(u.tr=='necro'?u.mem||0:12)*TUNE.nma,1],f:(G,u)=>{if(u.tr=='necro'&&u.mem){u.mem-=Math.ceil(u.mem*.1);ev(G,'arm',u,u.mem,-1)}},d:'骸骨すべてで踏みつぶす。骸骨が1割くずれる'},
 {id:'r_pull',n:'レバーを打つ',t:'',cd:0,b:()=>[8,1],f:(G,u)=>spin(G,u,1),d:'殴って、リールをもう1回まわす'},
 {id:'r_bet',n:'命を賭ける',t:'血',cd:2,f:(G,u)=>{pay(G,u,.1);spin(G,u,4)},d:'HPを10%払ってまわす。大当たり率4倍'},
 {id:'r_pay',n:'総払い出し',t:'金',cd:2,b:u=>[u.fev>0?34:15,1],d:'確変のあいだは、威力が2倍をこえる'}
@@ -269,8 +270,8 @@ const CLS=[
 {id:'lost',n:'わすれもの',q:4,pw:0.938,hp:60,sk:['grope','shed'],d:'だれにも思い出されない何か。すべてが運まかせ',td:'戦闘に勝つたび、敵の持ち物を中身不明のまま奪う（まれに2つ）。3つめの技は毎回変わる',tr:{end:(G,u)=>{if(u!==G.p)return;for(let i=0;i<(R()<.35?2:1);i++)find(G,relic(G,R()<.3?'elite':'fight',1))}}},
 {id:'paladin',n:'聖騎士',q:3,pw:1.044,hp:92,sk:['slash','pray','smite'],d:'守りを積み上げて、じわじわ押し勝つ',td:'守りが次の番に半分残る',tr:{keepb:.5}},
 {id:'hunter',n:'狩人',q:2,pw:0.951,hp:70,sk:['arrow','snipe','trap'],d:'先に射て、近づかせない',td:'戦闘開始時、相手に6の矢を放ち、1回弱める',tr:{start:(G,u,t)=>{raw(G,t,6*u.pow,'狩人の矢');t.weak=Math.max(t.weak,1)}}},
-{id:'necro',n:'死霊術師',q:3,pw:1.018,hp:68,sk:['bonehit','raise','mist'],d:'倒した敵を、しもべに変える',td:'敵を倒すたび骸骨+1（12まで）。毎ターン、骸骨の数だけ攻撃する',mem:'骸骨',tr:{end:(G,u)=>{u.mem=Math.min(12,(u.mem||0)+1)},turn:(G,u,t)=>{if(u.mem)raw(G,t,1.7*u.mem*u.pow,'骸骨の群れ')}}},
-{id:'berserk',n:'狂戦士',q:2,pw:1.186,hp:98,sk:['axe','blood','roar'],d:'傷つくほど強くなる',td:'減ったHP10%ごとにダメージ+8%',tr:{add:u=>fl((1-u.hp/u.max)*10)*.08}},
+{id:'necro',n:'死霊術師',q:3,pw:1,hp:68,sk:['bonehit','raise','n_march'],d:'倒した敵を、しもべに変える。軍勢は、ふくらみつづける',td:'戦闘に勝つたび、骸骨が1.4倍になり、さらに+1。上限なし。毎ターン、骸骨の群れが攻撃する。敵の攻撃で傷つくと、骸骨の15%がくずれる（1ターンに1度）',mem:'骸骨',tr:{start:(G,u)=>{u.m0=u.mem||0},end:(G,u)=>{if(u!==G.p)return;let m=u.mem||0;u.mem=Math.min(999,fl(m*TUNE.ngr)+1);if(!G.note)G.note=`骸骨が${m}体から${u.mem}体に増えた。`},turn:(G,u,t)=>{if(u.mem)raw(G,t,TUNE.nsk*u.mem*u.pow,'骸骨の群れ')}}},
+{id:'berserk',n:'狂戦士',q:2,pw:1,hp:98,sk:['axe','blood','roar'],d:'傷つくほど強くなる',td:'減ったHP10%ごとにダメージ+8%',tr:{add:u=>fl((1-u.hp/u.max)*10)*.08}},
 {id:'assassin',n:'暗殺者',q:3,pw:1.278,hp:58,sk:['shadowcut','vital','vanish'],d:'もろいが、会心ですべてを終わらせる',td:'会心率+14%。会心のダメージが2.4倍',tr:{crit:.14,cm:.4}},
 {id:'alchem',n:'錬金術師',q:2,pw:0.592,hp:72,sk:['flask','brew','breath'],d:'毒と炎を同時に育てる',td:'技を使うたび、毒か炎のどちらか+1',tr:{used:(G,u,t)=>R()<.5?poison(G,t,1):burn(G,t,1)}},
 {id:'merchant',n:'豪商',q:2,pw:0.85,hp:70,sk:['coinhit','slap','bribe','invest'],gold:30,d:'金で殴り、金で止める',td:'金30を持ってはじめる。手に入る金が1.2倍',tr:{greed:.2}},
@@ -297,7 +298,7 @@ function spin(G,u,k){if(u.tr!='reel'||G.e.hp<=0||u.hp<=0)return;let t=foeOf(G,u)
   if(win){en(G,u,1);if(t.hp>0)raw(G,t,14*u.pow,'大当たり')}}
 const HOLLOW=20,ALLC=CLS.length-1;
 /* 5段階の目安（職業の並び順）。体力・火力・瞬発は、はじめの技だけで同じ的を打って測った値。守り・搦め手は、技と特性の中身から */
-const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','23333','55511','14421','33235','32243','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443','14421','14433'];
+const AXIS=['体力','火力','瞬発','守り','搦め手'],RATE=['44441','34433','32233','11121','52251','32334','22333','55511','14421','33235','32243','24413','22241','45521','34512','12132','32343','23331','44532','43341','43443','14421','14433'];
 /* f=階層 */
 const FOES=[
 {id:'bones',f:0,n:'骸骨兵',hp:.95,sk:['e_bite','e_guard','e_wind']},{id:'rat',f:0,n:'墓荒らしの大ねずみ',hp:.85,sk:['e_bite','e_steal','e_crack']},
@@ -355,6 +356,7 @@ function lose(G,t,v,why){
   v=Math.max(0,Math.round(v));
   if(t===G.p&&G.e){v=Math.min(v,Math.max(0,Math.ceil(t.max*capOf(t))-t.took));t.took+=v}
   if(t===G.e&&(t.boss||t.ghost)){let dot=why=='毒'||why=='炎',k=dot?0:risk(G.p),L=t.max*(dot?TUNE.sd:TUNE.s0+TUNE.sr*k),a=Math.max(0,L-(t.tt||0)),w=v<=a?v:Math.round(a+(v-a)*(dot?TUNE.se:Math.min(.9,TUNE.s0e+TUNE.sre*k)));t.tt=(t.tt||0)+v;v=w}
+  if(t.tr=='necro'&&v>0&&t.mem>0&&why!='毒'&&why!='炎'&&t.cut!==G.turn){t.cut=G.turn;t.mem=Math.max(0,t.mem-Math.max(1,Math.round(t.mem*TUNE.nlo)));ev(G,'arm',t,t.mem,-1)}
   if(t.tr=='asura'&&v>0&&t.mem>0&&why!='毒'&&why!='炎'&&t.cut!==G.turn){t.cut=G.turn;t.mem=fl(t.mem/2);ev(G,'cmb',t,t.mem,-1)}
   t.hp-=v;if(t===G.e)t.dealt=(t.dealt||0)+v;if(t.hp<=0)slay(G,t,why);return v}
 function raw(G,t,v,why){if(t.hp<=0)return;v=lose(G,t,v,why);if(t===G.e)G.max=Math.max(G.max,v);ev(G,'dmg',t,v,why)}
@@ -532,7 +534,7 @@ function chatter(G){let e=G.e;if(!e.ghost||e.hp<=0||G.p.hp<=0)return;e.tk??={};l
   if(on('low',e.hp<=e.max*.25)||on('half',e.hp<=e.max*.5)||on('you',G.p.hp<=G.p.max*.3)||G.turn%5==0)talk(G)}
 function wraith(G,g,h,pw,o){let z=o.ab?score(g):1,lack=1-z,gear=[...g.gear],k=0;
   while(o.ab&&gear.length<3+(lack>.55?1:0)&&k<INVADE.length){let i=INVADE[(k+++g.cls)%INVADE.length];if(!gear.includes(i))gear.push(i)}
-  h=Math.round(h*(1+lack*.5));let u=unit({id:'ghost',tr:CLS[g.cls].id,cls:g.cls,skin:g.skin||'',n:g.name+'の亡霊',hp:h,max:h,base:h,pow:pw*(1+lack*.4),sk:[...g.sk],gear,gold:Math.min(300,60+8*([...g.sk.map(i=>SKi[i]?.t),...gear.map(i=>Gi[i].t),...g.rel.map(x=>Ri[x[0]]?.t)].filter(t=>t?.includes('金')).length)),ghost:true,mem:5,inv:lack,up:{...g.up},...o});
+  h=Math.round(h*(1+lack*.5));let u=unit({id:'ghost',tr:CLS[g.cls].id,cls:g.cls,skin:g.skin||'',n:g.name+'の亡霊',hp:h,max:h,base:h,pow:pw*(1+lack*.4),sk:[...g.sk],gear,gold:Math.min(300,60+8*([...g.sk.map(i=>SKi[i]?.t),...gear.map(i=>Gi[i].t),...g.rel.map(x=>Ri[x[0]]?.t)].filter(t=>t?.includes('金')).length)),ghost:true,mem:CLS[g.cls].id=='necro'?(g.won?20:9):5,inv:lack,up:{...g.up},...o});
   for(const[i,n]of g.rel)u.rel[i]=Math.min(n,i=='doll'?1:3);if(lack>.35)u.rel.crystal=(u.rel.crystal||0)+1;if(!o.ab)u.rel[keepOf(g)]=1;return u}
 /* 使っていたHPと力を、同じ強さの人の平均とくらべて反映する */
 const bodyOf=g=>{let c=(v,a,b)=>Math.max(a,Math.min(b,v));return[g.hp?c((g.hp/(78+g.st*5))**.6,.75,1.35):1,g.pow?c((g.pow/(1.05+g.st*.09))**.4,.85,1.2):1]};
@@ -710,7 +712,7 @@ smith:{n:'鍛冶屋の亡霊',x:'「剣はもう打ち飽きた。おまえを�
  ['火にあたる','HPを15%回復',G=>{healP(G,.15);return'炉のそばで、少し休んだ。'}]]},
 grave:{n:'自分の墓',x:'墓石に、自分の名前が彫ってある。日付は今日だ。',o:[
  ['手なれた手つきで掘る','呪いを受けずに、装備を3つから選ぶ',G=>loot(G,'elite2','墓の中','土の具合で、だいたいわかる。'),0,'digger'],
- ['話を聞く','骸骨+4。装備を3つから選ぶ',G=>{G.p.mem=Math.min(12,(G.p.mem||0)+4);return loot(G,'elite2','墓の主のおくりもの','墓の主は、話し相手を待っていた。')},0,'necro'],
+ ['話を聞く','骸骨+4。装備を3つから選ぶ',G=>{G.p.mem=(G.p.mem||0)+4;return loot(G,'elite2','墓の主のおくりもの','墓の主は、話し相手を待っていた。')},0,'necro'],
  ['掘りかえす','呪い+4。装備を3つから選ぶ',G=>{G.p.curse+=4;return loot(G,'elite2','墓の中')}],
  ['手を合わせる','呪いが消え、HPを20%回復',G=>{G.p.curse=0;healP(G,.2);return'自分に祈られるのは、悪くない。'}]]},
 glass:{n:'黒い鏡',x:'映っているのは自分だ。ただし、鏡の中の自分だけが笑っている。',o:[
