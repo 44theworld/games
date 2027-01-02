@@ -301,7 +301,7 @@ ${r>=20?`<div style="border:2px solid var(--q4);padding:10px 12px">${STONE_END.m
 ${ORDER.map(i=>{let x=STONE[i],c=CLS[i],w=S.cw[i],d=S.st?.[i],own=S.own.includes(i);return`<${w&&!d?'button':'div'} class="stn ${w?'':'no'}" ${w&&!d?`data-a="read" data-i="${i}" ${S.souls<STONE_COST?'disabled':''}`:''} id="st${i}">${im(por(c.id),w?'':'style="filter:brightness(0) opacity(.6)"')}<div><b>${x[0]}　${d?x[1]:w?'……':'かすれて読めない'}</b> <span class="s">${own?c.n:'？？？'}</span>${w?`<br><span class="pip">${S.hc[i]>1?`刻${S.hc[i]-1}`:'封'}</span>${S.sw?.[i]?' <span class="s">流儀</span>':''}`:''}<br><span class="${d?'':'s'}">${d?x[2]:w?`魂${STONE_COST}で読む`:'この職業で封じると読める'}</span></div></${w&&!d?'button':'div'}>`}).join('')}<div class="stn no" style="min-height:52px;border-style:dashed"><span class="s">この行は、まだ空いている。</span></div>`);if(o!=null)$('#st'+o)?.scrollIntoView({block:'center'})}
 const keepN=()=>S.kp&&S.keep?.[S.kp]?S.kp:'';
 /* 職業の5段階 */
-const rateBars=i=>`<div class="rate" aria-label="ステータスの目安">${AXIS.map((n,k)=>{let v=+RATE[i][k];return`<span>${n}</span><b role="img" aria-label="5段階の${v}">${[1,2,3,4,5].map(x=>`<i class="${x<=v?'on v'+v:''}"></i>`).join('')}</b>`}).join('')}</div>`;
+const rateBars=i=>`<div class="rate" aria-label="ステータスの目安">${AXIS.map((n,k)=>{let v=+RATE[i][k];return`<span>${n}</span><b ${k==4?'class="df"':''} role="img" aria-label="5段階の${v}">${[1,2,3,4,5].map(x=>`<i class="${x<=v?'on v'+v:''}"></i>`).join('')}</b>`}).join('')}</div>`;
 /* ---- 謎解きの画面 ---- 言葉ではなく駒で見せる。はじめに決まりを見せ、「挑む」で問題と刻限が出る */
 const qk=(k,n,c='')=>`<span class="tk ${c}">${im(icon(k))}<i>${n}</i></span>`,qm=(t,c)=>`<b class="tg ${c}">${t}</b>`;
 const firstQ=id=>!S.qz?.[id];
